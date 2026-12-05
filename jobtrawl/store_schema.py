@@ -1,0 +1,138 @@
+"""SQLite schema + one-shot migrations. Imported by Store on connect."""
+
+import logging
+import sqlite3
+
+from jobtrawl.models import detect_country, detect_language
+
+log = logging.getLogger("store.schema")
+_BATCH_SIZE = 500
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS jobs (
+    dedup_hash      TEXT PRIMARY KEY,
+    external_id     TEXT,
+    source          TEXT NOT NULL,
+    title           TEXT NOT NULL,
+    company         TEXT,
+    url             TEXT,
+    description     TEXT,
+    location        TEXT,
+    remote_type     TEXT,
+    job_type        TEXT,
+    seniority       TEXT,
+    salary_min      INTEGER,
+    salary_max      INTEGER,
+    salary_currency TEXT,
+    visa_friendly   INTEGER,
+    tags            TEXT,
+    posted_at       TEXT,
+    scraped_at      TEXT,
+    needs_enrichment INTEGER DEFAULT 0,
+    us_only         INTEGER DEFAULT 0,
+    country         TEXT DEFAULT 'Unknown',
+    language        TEXT DEFAULT 'en',
+    status          TEXT DEFAULT 'new',
+    notified_at     TEXT,
+    score           INTEGER,
+    score_reason    TEXT,
+    scored_at       TEXT,
+    -- ATS board slug the row came from; lets a run tell "closed" (gone from
+    -- a board that answered) from "unknown" (board failed this run).
+    board           TEXT,
+    first_run       INTEGER,
+    last_seen_run   INTEGER,
+    last_seen_at    TEXT,
+    gone_run        INTEGER,
+    repost_count    INTEGER DEFAULT 0,
+    closed_at       TEXT,
+    checked_at      TEXT
+);
+CREATE TABLE IF NOT EXISTS runs (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at      TEXT NOT NULL,
+    finished_at     TEXT,
+    seen            INTEGER DEFAULT 0,
+    new             INTEGER DEFAULT 0,
+    gone            INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS run_sources (
+    run_id          INTEGER NOT NULL,
+    source          TEXT NOT NULL,
+    jobs            INTEGER NOT NULL,
+    error           TEXT,
+    warnings        TEXT,
+    seconds         REAL,
+    PRIMARY KEY (run_id, source)
+);
+-- Hashes the pipeline saw and deliberately did not store (non-kept language
+-- found only after a detail fetch). Lets the next run skip them instead of
+-- paying for the same detail request again. Pruned with the age filter.
+CREATE TABLE IF NOT EXISTS rejected (
+    dedup_hash      TEXT PRIMARY KEY,
+    reason          TEXT,
+    seen_at         TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
+CREATE INDEX IF NOT EXISTS idx_jobs_scored_at ON jobs(scored_at);
+CREATE INDEX IF NOT EXISTS idx_jobs_source ON jobs(source);
+CREATE INDEX IF NOT EXISTS idx_jobs_sort ON jobs(score, posted_at, scraped_at);
+"""
+
+COLUMNS = [
+    "dedup_hash", "external_id", "source", "title", "company", "url",
+    "description", "location", "remote_type", "job_type", "seniority",
+    "salary_min", "salary_max", "salary_currency", "tags", "posted_at", "scraped_at",
+    "needs_enrichment", "us_only", "country", "language", "board",
+]
+
+_LIFECYCLE = {
+    "board": "TEXT", "first_run": "INTEGER", "last_seen_run": "INTEGER", "last_seen_at": "TEXT",
+    "gone_run": "INTEGER", "repost_count": "INTEGER DEFAULT 0", "closed_at": "TEXT", "checked_at": "TEXT",
+}
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """Idempotent schema migrations for existing DBs."""
+    existing = {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}
+    if "us_only" not in existing:
+        conn.execute("ALTER TABLE jobs ADD COLUMN us_only INTEGER DEFAULT 0")
+        log.info("migrated: added jobs.us_only")
+    if "score" not in existing:
+        conn.execute("ALTER TABLE jobs ADD COLUMN score INTEGER")
+        conn.execute("ALTER TABLE jobs ADD COLUMN score_reason TEXT")
+        conn.execute("ALTER TABLE jobs ADD COLUMN scored_at TEXT")
+        log.info("migrated: added jobs.score/score_reason/scored_at")
+    if "country" not in existing:
+        conn.execute("ALTER TABLE jobs ADD COLUMN country TEXT DEFAULT 'Unknown'")
+        log.info("migrated: added jobs.country")
+        _backfill(conn, "country", "location", lambda r: detect_country(r["location"] or ""))
+    if "language" not in existing:
+        conn.execute("ALTER TABLE jobs ADD COLUMN language TEXT DEFAULT 'en'")
+        log.info("migrated: added jobs.language")
+        _backfill(conn, "language", "title, description",
+                  lambda r: detect_language(r["title"] or "", r["description"] or ""))
+    for col, decl in _LIFECYCLE.items():
+        if col not in existing:
+            conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {decl}")
+    for col in ("us_only", "score", "country", "language", "scored_at", "last_seen_run", "first_run", "gone_run"):
+        conn.execute(f"CREATE INDEX IF NOT EXISTS idx_jobs_{col} ON jobs({col})")
+
+
+def _backfill(conn: sqlite3.Connection, column: str, source_cols: str, fn) -> int:
+    total = 0
+    offset = 0
+    while True:
+        rows = conn.execute(
+            f"SELECT dedup_hash, {source_cols} FROM jobs LIMIT ? OFFSET ?",
+            (_BATCH_SIZE, offset),
+        ).fetchall()
+        if not rows:
+            break
+        updates = [(fn(r), r["dedup_hash"]) for r in rows]
+        conn.executemany(f"UPDATE jobs SET {column} = ? WHERE dedup_hash = ?", updates)
+        conn.commit()
+        total += len(updates)
+        offset += _BATCH_SIZE
+    log.info("backfilled %s for %d rows", column, total)
+    return total

@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    ports: ["8787:8787"]
+    volumes: ["jobtrawl:/data"]
+    restart: unless-stopped
+
+  collect:
+    build: .
+    # Collects every 6 hours into the same database the web UI reads.
+    entrypoint: ["sh", "-c", "while true; do jobtrawl collect; jobtrawl check-live --limit 300; sleep 21600; done"]
+    volumes:
+      - jobtrawl:/data
+      # - ./config/config.yaml:/app/config/config.yaml:ro
+    env_file: { path: .env, required: false }
+    restart: unless-stopped
+
+volumes:
+  jobtrawl:

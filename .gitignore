@@ -1,0 +1,12 @@
+.env
+config/config.yaml
+config/candidate_profile.md
+data/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.DS_Store
+jobtrawl/web_dist/
+.pytest_cache/
+.ruff_cache/
