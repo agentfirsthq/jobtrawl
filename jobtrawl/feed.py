@@ -9,7 +9,7 @@ from jobtrawl.query import search_jobs
 
 def rss(conn, *, days: int = 3, limit: int = 200, title: str = "jobtrawl: new jobs",
         link: str = "", **filters) -> str:
-    _, jobs = search_jobs(conn, days=days, limit=limit, with_description=True, **filters)
+    _, jobs = search_jobs(conn, days=days, limit=limit, sort="new", with_description=True, **filters)
     items = []
     for j in jobs:
         when = _rfc822(j["first_seen_at"])

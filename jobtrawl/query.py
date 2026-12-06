@@ -1,6 +1,7 @@
 """Read side of the store: search, job detail, stats, run diff and source
 health. The CLI, the HTTP API and the MCP server all go through here."""
 
+import re
 import sqlite3
 from datetime import UTC, datetime
 from statistics import median
@@ -19,6 +20,23 @@ _SORTS = {
     "new": "COALESCE(posted_at, scraped_at) DESC",
     "score": "score IS NULL, score DESC, COALESCE(posted_at, scraped_at) DESC",
 }
+# Column weights for bm25 (title, company, tags, description): a word in the
+# title says far more about the job than the same word deep in the description.
+_RANK = "bm25(jobs_fts, 10.0, 6.0, 4.0, 1.0)"
+_WORD_RE = re.compile(r"\w+")
+
+
+def fts_query(q: str) -> str:
+    """Every word must match as a whole word; words of 4+ letters also as a prefix.
+
+    "rust" finds "Rust" and "Rustacean", never "trust"; "ai" and "go" stay exact
+    so they skip "aim" and "google".
+    """
+    return " ".join(
+        f'"{word}"*' if len(word) >= 4 else f'"{word}"' for word in _WORD_RE.findall(q)
+    )
+
+
 _LONG_OPEN_SQL = (
     f"julianday(COALESCE(last_seen_at, scraped_at)) - julianday(COALESCE(posted_at, scraped_at)) "
     f">= {LONG_OPEN_DAYS}"
@@ -87,13 +105,13 @@ def job_dict(row, latest_run_id: int | None, with_description: bool = False) -> 
 def search_jobs(conn: sqlite3.Connection, *, q: str = "", country: str = "", remote: str = "",
                 source: str = "", days: int = 0, min_score: int | None = None,
                 hide_ghost: bool = False, include_closed: bool = False, new_only: bool = False,
-                sort: str = "new", limit: int | None = 50, offset: int = 0,
+                sort: str = "", limit: int | None = 50, offset: int = 0,
                 with_description: bool = False) -> tuple[int, list[dict]]:
     where, params = ["1=1"], []
-    if q:
-        for word in q.split():
-            where.append("(title LIKE ? OR company LIKE ? OR tags LIKE ? OR description LIKE ?)")
-            params += [f"%{word}%"] * 4
+    match = fts_query(q)
+    if match:
+        where.append("rowid IN (SELECT rowid FROM jobs_fts WHERE jobs_fts MATCH ?)")
+        params.append(match)
     if country:
         # Stored values are names ("Germany"); accept codes and aliases too.
         where.append("country = ? COLLATE NOCASE")
@@ -122,10 +140,18 @@ def search_jobs(conn: sqlite3.Connection, *, q: str = "", country: str = "", rem
     total = conn.execute(f"SELECT COUNT(*) FROM jobs WHERE {sql_where}", params).fetchone()[0]
     cols = _LIST_COLS + (", description" if with_description else "")
     page = "" if limit is None else f" LIMIT {int(limit)} OFFSET {int(offset)}"
-    rows = conn.execute(
-        f"SELECT {cols} FROM jobs WHERE {sql_where} ORDER BY {_SORTS.get(sort, _SORTS['new'])}{page}",
-        params,
-    ).fetchall()
+    if match and sort in ("", "relevance"):
+        rows = conn.execute(
+            f"SELECT {cols} FROM jobs JOIN (SELECT rowid AS hit, {_RANK} AS rank FROM jobs_fts "
+            f"WHERE jobs_fts MATCH ?) ON hit = jobs.rowid WHERE {sql_where} "
+            f"ORDER BY rank, {_SORTS['new']}{page}",
+            [match, *params],
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            f"SELECT {cols} FROM jobs WHERE {sql_where} ORDER BY {_SORTS.get(sort, _SORTS['new'])}{page}",
+            params,
+        ).fetchall()
     run_id = run["id"] if run else None
     return total, [job_dict(r, run_id, with_description) for r in rows]
 

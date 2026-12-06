@@ -68,7 +68,7 @@ def make_handler(db_path: str):
                     return self._json(200, query.stats(conn))
                 if path == "jobs":
                     total, jobs = query.search_jobs(
-                        conn, sort=p.get("sort", "new"), limit=min(_int(p.get("limit")) or 50, 500),
+                        conn, sort=p.get("sort", ""), limit=min(_int(p.get("limit")) or 50, 500),
                         offset=_int(p.get("offset")) or 0, **_filters(p))
                     return self._json(200, {"total": total, "jobs": jobs})
                 if path.startswith("jobs/"):

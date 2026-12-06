@@ -117,6 +117,39 @@ def migrate(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {decl}")
     for col in ("us_only", "score", "country", "language", "scored_at", "last_seen_run", "first_run", "gone_run"):
         conn.execute(f"CREATE INDEX IF NOT EXISTS idx_jobs_{col} ON jobs({col})")
+    _ensure_fts(conn)
+
+
+# External-content FTS5 index over jobs; triggers keep it in step with the table.
+_FTS = """
+CREATE VIRTUAL TABLE jobs_fts USING fts5(
+    title, company, tags, description,
+    content='jobs', content_rowid='rowid', tokenize='unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER jobs_fts_ai AFTER INSERT ON jobs BEGIN
+    INSERT INTO jobs_fts(rowid, title, company, tags, description)
+    VALUES (new.rowid, new.title, new.company, new.tags, new.description);
+END;
+CREATE TRIGGER jobs_fts_ad AFTER DELETE ON jobs BEGIN
+    INSERT INTO jobs_fts(jobs_fts, rowid, title, company, tags, description)
+    VALUES ('delete', old.rowid, old.title, old.company, old.tags, old.description);
+END;
+CREATE TRIGGER jobs_fts_au AFTER UPDATE OF title, company, tags, description ON jobs BEGIN
+    INSERT INTO jobs_fts(jobs_fts, rowid, title, company, tags, description)
+    VALUES ('delete', old.rowid, old.title, old.company, old.tags, old.description);
+    INSERT INTO jobs_fts(rowid, title, company, tags, description)
+    VALUES (new.rowid, new.title, new.company, new.tags, new.description);
+END;
+"""
+
+
+def _ensure_fts(conn: sqlite3.Connection) -> None:
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'jobs_fts'").fetchone():
+        return
+    conn.executescript(_FTS)
+    conn.execute("INSERT INTO jobs_fts(jobs_fts) VALUES ('rebuild')")
+    conn.commit()
+    log.info("migrated: built jobs_fts")
 
 
 def _backfill(conn: sqlite3.Connection, column: str, source_cols: str, fn) -> int:

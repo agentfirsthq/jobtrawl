@@ -95,7 +95,7 @@ def _filters(args: argparse.Namespace) -> dict:
 def _export(args: argparse.Namespace) -> int:
     from jobtrawl.query import search_jobs
 
-    total, jobs = search_jobs(_conn(args), limit=args.limit or None, sort="new",
+    total, jobs = search_jobs(_conn(args), limit=args.limit or None,
                               with_description=args.with_description, **_filters(args))
     out = _out(args.out)
     if args.format == "jsonl":
