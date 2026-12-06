@@ -121,7 +121,7 @@ def search_jobs(
     where, params = ["1=1"], []
     match = fts_query(q)
     if match:
-        where.append("rowid IN (SELECT rowid FROM jobs_fts WHERE jobs_fts MATCH ?)")
+        where.append("jobs.rowid IN (SELECT rowid FROM jobs_fts WHERE jobs_fts MATCH ?)")
         params.append(match)
     if country:
         # Stored values are names ("Germany"); accept codes and aliases too.
