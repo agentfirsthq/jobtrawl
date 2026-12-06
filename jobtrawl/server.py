@@ -111,6 +111,7 @@ def _filters(p: dict) -> dict:
         "country": p.get("country", ""),
         "remote": p.get("remote", ""),
         "source": p.get("source", ""),
+        "skill": p.get("skill", ""),
         "days": _int(p.get("days"), 0),
         "min_score": _int(p.get("min_score")),
         "hide_ghost": p.get("hide_ghost") in ("1", "true"),

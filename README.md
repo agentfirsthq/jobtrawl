@@ -186,7 +186,7 @@ justjoin         ok          200     200  200 200 200
 
 ### JSON API
 
-- `GET /api/jobs?q=&country=&remote=&source=&days=&hide_ghost=1&sort=new|score&limit=&offset=`
+- `GET /api/jobs?q=&country=&remote=&source=&skill=&days=&hide_ghost=1&sort=new|score&limit=&offset=`
 - `GET /api/jobs/<id>`
 - `GET /api/stats`, `GET /api/health`, `GET /api/diff?run=`
 

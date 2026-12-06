@@ -39,3 +39,16 @@ def test_opening_an_old_db_fills_skills(tmp_path):
         s.conn.commit()
     with Store(path) as s:
         assert s.conn.execute("SELECT skills FROM jobs").fetchone()[0] == "Django"
+
+
+def test_skill_filter_matches_whole_entries(store):
+    jobs = [make_job("Backend Engineer"), make_job("Web Developer")]
+    jobs[0].description = "Java and Kafka."
+    jobs[1].description = "JavaScript and C++."
+    do_run(store, jobs)
+
+    def titles(skill):
+        return [j["title"] for j in query.search_jobs(store.conn, skill=skill)[1]]
+
+    assert titles("java") == ["Backend Engineer"]
+    assert titles("C++") == ["Web Developer"]

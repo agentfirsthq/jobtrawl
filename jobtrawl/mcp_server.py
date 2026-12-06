@@ -25,6 +25,7 @@ _SEARCH_DOC = """Search open job postings.
 q: words matched as whole words (4+ letters also as prefixes) in title, company, tags and description (all must match).
 country: name or code, e.g. "Germany" or "DE". remote: fully_remote | hybrid | onsite.
 source: collector name, e.g. "remoteok" or "ats" (matches "ats:greenhouse" too).
+skill: one detected skill, e.g. "Python", "Kubernetes" or "C++" (see the skills field on each job).
 days: posted within N days. hide_ghost: drop reposted and long-open postings.
 new_only: only jobs first seen in the latest run.
 sort: relevance (default with q; title hits first) | new (default without q) | score. limit: at most 100."""
@@ -69,7 +70,7 @@ def build_tools(db_path: str) -> dict[str, dict]:
 
     tools = [
         _tool("search_jobs", _SEARCH_DOC, {
-            "q": _STR, "country": _STR, "remote": _STR, "source": _STR, "days": _INT,
+            "q": _STR, "country": _STR, "remote": _STR, "source": _STR, "skill": _STR, "days": _INT,
             "hide_ghost": _BOOL, "new_only": _BOOL, "sort": {"type": "string", "enum": ["relevance", "new", "score"]},
             "limit": _INT, "offset": _INT}, search_jobs),
         _tool("get_job", "Full posting with description, by the id returned from search_jobs.",

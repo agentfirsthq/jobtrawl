@@ -104,7 +104,7 @@ def job_dict(row, latest_run_id: int | None, with_description: bool = False) -> 
 
 
 def search_jobs(conn: sqlite3.Connection, *, q: str = "", country: str = "", remote: str = "",
-                source: str = "", days: int = 0, min_score: int | None = None,
+                source: str = "", skill: str = "", days: int = 0, min_score: int | None = None,
                 hide_ghost: bool = False, include_closed: bool = False, new_only: bool = False,
                 sort: str = "", limit: int | None = 50, offset: int = 0,
                 with_description: bool = False) -> tuple[int, list[dict]]:
@@ -123,6 +123,10 @@ def search_jobs(conn: sqlite3.Connection, *, q: str = "", country: str = "", rem
     if source:
         where.append("(source = ? OR source LIKE ?)")
         params += [source, f"{source}:%"]
+    if skill:
+        # Whole entry of the comma-joined list, so "Java" does not match "JavaScript".
+        where.append("instr(',' || lower(skills) || ',', ',' || lower(?) || ',') > 0")
+        params.append(skill.strip())
     if days:
         where.append("COALESCE(posted_at, scraped_at) >= datetime('now', ?)")
         params.append(f"-{int(days)} days")
