@@ -1,11 +1,22 @@
 from jobtrawl.collectors import hirify
 from jobtrawl.models import RemoteType
 
-LIST_ITEM = {"id": 7, "slug": "ai-eng", "title": "AI Engineer", "company_title": "%hirify_global%",
-             "regions": [{"name": "USA", "name_en": "United States"}],
-             "created_at": "2026-12-01T00:00:00Z"}
-DETAIL = {"data": {**LIST_ITEM, "text": "Build agents.", "remote_type": "remote",
-                   "salary_stats": {"vacancy_salary_usd": {"min": 5000, "max": 7000}}}}
+LIST_ITEM = {
+    "id": 7,
+    "slug": "ai-eng",
+    "title": "AI Engineer",
+    "company_title": "%hirify_global%",
+    "regions": [{"name": "USA", "name_en": "United States"}],
+    "created_at": "2026-12-01T00:00:00Z",
+}
+DETAIL = {
+    "data": {
+        **LIST_ITEM,
+        "text": "Build agents.",
+        "remote_type": "remote",
+        "salary_stats": {"vacancy_salary_usd": {"min": 5000, "max": 7000}},
+    }
+}
 
 
 class _Resp:

@@ -98,8 +98,11 @@ def fetch_details(collectors: dict[str, BaseCollector], jobs: list[NormalizedJob
     by_collector: dict[str, list[NormalizedJob]] = {}
     for j in jobs:
         by_collector.setdefault(j.source.split(":", 1)[0], []).append(j)
-    work = {name: (collectors[name], batch) for name, batch in by_collector.items()
-            if name in collectors and collectors[name].supports_details}
+    work = {
+        name: (collectors[name], batch)
+        for name, batch in by_collector.items()
+        if name in collectors and collectors[name].supports_details
+    }
     total = 0
     # Parallel for the same reason as _collect_all: one client and rate limit per collector.
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -139,8 +142,9 @@ def _run_one(c: BaseCollector, config: dict) -> tuple[list[NormalizedJob], float
     return c.run(config), time.monotonic() - t0
 
 
-def _collect_all(collectors: dict[str, BaseCollector], config: dict, store: Store,
-                 result: RunResult) -> list[NormalizedJob]:
+def _collect_all(
+    collectors: dict[str, BaseCollector], config: dict, store: Store, result: RunResult
+) -> list[NormalizedJob]:
     # Sources run in parallel: each collector owns its HTTP client and rate
     # limit, so threads never share state. SQLite writes stay on this thread.
     jobs: list[NormalizedJob] = []
@@ -162,8 +166,9 @@ def _drop(jobs: list[NormalizedJob], keep, label: str) -> list[NormalizedJob]:
     return kept
 
 
-def _cheap_filters(jobs: list[NormalizedJob], filter_cfg: dict, store: Store,
-                   langs: set[str] | None) -> list[NormalizedJob]:
+def _cheap_filters(
+    jobs: list[NormalizedJob], filter_cfg: dict, store: Store, langs: set[str] | None
+) -> list[NormalizedJob]:
     """Filters on list data only (title, tags, date, language hint), so detail
     fetches and full-text detection are spent only on rows that can survive."""
     if filter_cfg.get("dev_only", True):
@@ -228,6 +233,5 @@ def run(config: dict, store: Store) -> RunResult:
     ok_boards = ats.ok_boards if isinstance(ats, ATSCollector) else set()
     result.gone = store.mark_gone(result.run_id, ok_sources, ok_boards)
     store.finish_run(result.run_id, result.seen, result.new, result.gone)
-    log.info("New jobs stored: %d, gone since last run: %d, reposts: %d",
-             result.new, result.gone, result.reposts)
+    log.info("New jobs stored: %d, gone since last run: %d, reposts: %d", result.new, result.gone, result.reposts)
     return result

@@ -1,6 +1,4 @@
-"""Telegram notifications via the Bot API (one-shot, no long-running bot yet).
-
-"""
+"""Telegram notifications via the Bot API (one-shot, no long-running bot yet)."""
 
 import html
 import logging
@@ -12,7 +10,7 @@ import httpx
 
 log = logging.getLogger("notifier")
 
-MAX_CHARS = 3500   # well under Telegram's 4096 limit, leaving room for the header
+MAX_CHARS = 3500  # well under Telegram's 4096 limit, leaving room for the header
 MAX_PER_MSG = 10
 
 
@@ -60,8 +58,7 @@ def send_new_jobs(rows: list[sqlite3.Row]) -> list[str]:
             try:
                 resp = client.post(
                     path,
-                    json={"chat_id": chat_id, "text": text, "parse_mode": "HTML",
-                          "disable_web_page_preview": True},
+                    json={"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True},
                 )
                 resp.raise_for_status()
                 sent.extend(r["dedup_hash"] for r in batch)

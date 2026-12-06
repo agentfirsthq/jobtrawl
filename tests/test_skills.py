@@ -7,7 +7,12 @@ from jobtrawl.store import Store
 
 def test_aliases_map_to_one_skill():
     assert extract_skills("Golang Engineer", "k8s", "PostgreSQL, node.js and C# on Amazon Web Services") == [
-        "Go", "C#", "Node.js", "PostgreSQL", "AWS", "Kubernetes",
+        "Go",
+        "C#",
+        "Node.js",
+        "PostgreSQL",
+        "AWS",
+        "Kubernetes",
     ]
 
 

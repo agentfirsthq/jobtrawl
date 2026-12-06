@@ -59,8 +59,7 @@ def _collect(args: argparse.Namespace) -> int:
         state = f"ERROR {s.error}" if s.error else f"{s.jobs} jobs"
         warn = f" ({len(s.warnings)} warnings)" if s.warnings else ""
         print(f"  {s.source:<16} {state}{warn}  {s.seconds:.1f}s")
-    print(f"run {result.run_id}: seen {result.seen}, new {result.new}, gone {result.gone}, "
-          f"reposts {result.reposts}")
+    print(f"run {result.run_id}: seen {result.seen}, new {result.new}, gone {result.gone}, reposts {result.reposts}")
     return 0
 
 
@@ -77,8 +76,13 @@ def _score(args: argparse.Namespace) -> int:
         return 0
 
     stats = score_jobs(db_path, Path(args.profile), limit=args.limit or 100, rescore=args.rescore)
-    log.info("LLM done. total=%d scored=%d skipped=%d failed=%d",
-             stats["total"], stats["scored"], stats["skipped"], stats["failed"])
+    log.info(
+        "LLM done. total=%d scored=%d skipped=%d failed=%d",
+        stats["total"],
+        stats["scored"],
+        stats["skipped"],
+        stats["failed"],
+    )
     log.info("Distribution: %s", stats["by_band"])
     log.info("Tokens: in=%d out=%d", stats["tokens_in"], stats["tokens_out"])
     return 0
@@ -86,17 +90,24 @@ def _score(args: argparse.Namespace) -> int:
 
 def _filters(args: argparse.Namespace) -> dict:
     return {
-        "q": args.q, "country": args.country, "remote": args.remote, "source": args.source,
-        "days": args.days, "min_score": args.min_score, "hide_ghost": args.hide_ghost,
-        "include_closed": args.include_closed, "new_only": args.new_only,
+        "q": args.q,
+        "country": args.country,
+        "remote": args.remote,
+        "source": args.source,
+        "days": args.days,
+        "min_score": args.min_score,
+        "hide_ghost": args.hide_ghost,
+        "include_closed": args.include_closed,
+        "new_only": args.new_only,
     }
 
 
 def _export(args: argparse.Namespace) -> int:
     from jobtrawl.query import search_jobs
 
-    total, jobs = search_jobs(_conn(args), limit=args.limit or None,
-                              with_description=args.with_description, **_filters(args))
+    total, jobs = search_jobs(
+        _conn(args), limit=args.limit or None, with_description=args.with_description, **_filters(args)
+    )
     out = _out(args.out)
     if args.format == "jsonl":
         for j in jobs:
@@ -151,8 +162,17 @@ def _rss(args: argparse.Namespace) -> int:
     from jobtrawl.feed import rss
 
     out = _out(args.out)
-    out.write(rss(_conn(args), days=args.days, link=args.link, q=args.q, country=args.country,
-                  remote=args.remote, source=args.source))
+    out.write(
+        rss(
+            _conn(args),
+            days=args.days,
+            link=args.link,
+            q=args.q,
+            country=args.country,
+            remote=args.remote,
+            source=args.source,
+        )
+    )
     if out is not sys.stdout:
         out.close()
     return 0
@@ -172,8 +192,7 @@ def _check_live(args: argparse.Namespace) -> int:
         results = check_many([(r["dedup_hash"], r["url"]) for r in rows], proxy=_proxy(args))
         store.mark_checked(results)
     closed = sum(1 for _, is_open in results if not is_open)
-    print(f"checked {len(rows)}: {len(results) - closed} open, {closed} closed, "
-          f"{len(rows) - len(results)} unknown")
+    print(f"checked {len(rows)}: {len(results) - closed} open, {closed} closed, {len(rows) - len(results)} unknown")
     return 0
 
 
@@ -220,8 +239,11 @@ def _ats_import(args: argparse.Namespace) -> int:
 
     with httpx.Client(timeout=60, proxy=_proxy(args)) as client:
         if args.source == "remoteintech":
-            companies = remoteintech(client, set(args.region.split(",")) if args.region else None,
-                                     set(args.policy.split(",")) if args.policy else None)
+            companies = remoteintech(
+                client,
+                set(args.region.split(",")) if args.region else None,
+                set(args.policy.split(",")) if args.policy else None,
+            )
         else:
             companies = from_lines(Path(args.source).read_text())
         index = None if args.no_index else stapply_index(client)
@@ -331,8 +353,9 @@ def main(argv: list[str] | None = None) -> int:
     p = ats.add_parser("import", help="Resolve a company list to ATS boards and write them to a YAML file")
     p.add_argument("source", help="remoteintech, or a file with one careers URL or company name per line")
     p.add_argument("--region", default="", help="remoteintech regions, e.g. worldwide,europe")
-    p.add_argument("--policy", default="fully-remote,remote-first",
-                   help="remoteintech remote policies; empty keeps all")
+    p.add_argument(
+        "--policy", default="fully-remote,remote-first", help="remoteintech remote policies; empty keeps all"
+    )
     p.add_argument("--out", default="config/ats_boards.yaml")
     p.add_argument("--unresolved", help="Write the companies no board was found for to this file")
     p.add_argument("--no-index", action="store_true", help="Skip the Stapply name lookup; careers URLs only")

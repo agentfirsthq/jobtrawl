@@ -10,3 +10,4 @@ __pycache__/
 jobtrawl/web_dist/
 .pytest_cache/
 .ruff_cache/
+uv.lock

@@ -30,10 +30,7 @@ _JOB_URL_RE = re.compile(r"/companies/([^/]+)/jobs/([^/?#]+)")
 APP_ID = "CSEKHVMS53"
 API_KEY = os.getenv("WTTJ_ALGOLIA_KEY") or "4bd8f6215d0cc52b26430765769e65a0"
 
-UA = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0 Safari/537.36"
-)
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0 Safari/537.36"
 
 _REMOTE = {
     "full": RemoteType.FULLY_REMOTE,
@@ -90,10 +87,7 @@ class WelcomeToTheJungleCollector(BaseCollector):
         company = (org.get("name") or "").strip()
         org_slug = org.get("slug", "")
         slug = h.get("slug", "")
-        url = (
-            f"{ORIGIN}/en/companies/{org_slug}/jobs/{slug}"
-            if org_slug and slug else ORIGIN
-        )
+        url = f"{ORIGIN}/en/companies/{org_slug}/jobs/{slug}" if org_slug and slug else ORIGIN
         office = h.get("office") or {}
         location = ", ".join(p for p in (office.get("city"), office.get("country")) if p)
 
@@ -103,14 +97,15 @@ class WelcomeToTheJungleCollector(BaseCollector):
         job_type = (ctn.get("en") if isinstance(ctn, dict) else None) or "unknown"
 
         # Sectors describe the company ("AI / Machine Learning"), not the role,
-        # and used to let non-dev titles through the dev-only filter — keep only
+        # and would let non-dev titles through the dev-only filter — keep only
         # the profession.
         tags: list[str] = []
         prof = h.get("profession_name")
         if isinstance(prof, dict):
             # multilingual dict — pick English then any other usable value
             pname = prof.get("en") or next(
-                (v for v in prof.values() if isinstance(v, str) and v.strip()), None,
+                (v for v in prof.values() if isinstance(v, str) and v.strip()),
+                None,
             )
             if pname:
                 tags.append(str(pname))
@@ -118,9 +113,7 @@ class WelcomeToTheJungleCollector(BaseCollector):
             tags.append(prof.strip())
 
         return NormalizedJob(
-            external_id=self.make_external_id(
-                self.name, str(h.get("objectID") or h.get("reference") or slug)
-            ),
+            external_id=self.make_external_id(self.name, str(h.get("objectID") or h.get("reference") or slug)),
             source=self.name,
             title=(h.get("name") or "").strip(),
             company=company,
@@ -146,7 +139,11 @@ class WelcomeToTheJungleCollector(BaseCollector):
         if not isinstance(j, dict):
             return False
         parts = []
-        for label, key in (("", "description"), ("Preferred experience:", "profile"), ("About the company:", "company_summary")):
+        for label, key in (
+            ("", "description"),
+            ("Preferred experience:", "profile"),
+            ("About the company:", "company_summary"),
+        ):
             text = html_to_text(j.get(key) or "")
             if text:
                 parts.append(f"{label}\n{text}" if label else text)

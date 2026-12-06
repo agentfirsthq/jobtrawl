@@ -37,6 +37,9 @@ include = ["jobtrawl*"]
 [tool.setuptools.package-data]
 jobtrawl = ["web_dist/**/*"]
 
+[tool.ruff]
+line-length = 120
+
 [tool.ruff.lint]
 # Collectors catch Exception on purpose: one failing source, board, channel or
 # batch is logged and skipped so the rest of the run still lands.

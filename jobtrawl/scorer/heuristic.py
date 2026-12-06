@@ -35,9 +35,23 @@ _BIG_CO_RE = re.compile(
     re.IGNORECASE,
 )
 
-_EU_COUNTRIES = {"Sweden", "Germany", "France", "UK", "Netherlands", "Spain", "Poland",
-                  "Czechia", "Belgium", "Switzerland", "Ireland", "Portugal", "Denmark",
-                  "Finland", "Norway"}
+_EU_COUNTRIES = {
+    "Sweden",
+    "Germany",
+    "France",
+    "UK",
+    "Netherlands",
+    "Spain",
+    "Poland",
+    "Czechia",
+    "Belgium",
+    "Switzerland",
+    "Ireland",
+    "Portugal",
+    "Denmark",
+    "Finland",
+    "Norway",
+}
 
 _BATCH_SIZE = 500
 
@@ -100,9 +114,11 @@ def score_heuristic(db_path: str, *, limit: int = 0) -> dict:
     conn = sqlite3.connect(db_path)
     try:
         conn.row_factory = sqlite3.Row
-        q = ("SELECT dedup_hash, title, company, tags, description, "
-             "remote_type, us_only, country FROM jobs WHERE scored_at IS NULL "
-             "ORDER BY COALESCE(posted_at, scraped_at) DESC")
+        q = (
+            "SELECT dedup_hash, title, company, tags, description, "
+            "remote_type, us_only, country FROM jobs WHERE scored_at IS NULL "
+            "ORDER BY COALESCE(posted_at, scraped_at) DESC"
+        )
         if limit:
             q += f" LIMIT {int(limit)}"
         rows = conn.execute(q).fetchall()

@@ -7,20 +7,28 @@ from xml.sax.saxutils import escape
 from jobtrawl.query import search_jobs
 
 
-def rss(conn, *, days: int = 3, limit: int = 200, title: str = "jobtrawl: new jobs",
-        link: str = "", **filters) -> str:
+def rss(conn, *, days: int = 3, limit: int = 200, title: str = "jobtrawl: new jobs", link: str = "", **filters) -> str:
     _, jobs = search_jobs(conn, days=days, limit=limit, sort="new", with_description=True, **filters)
     items = []
     for j in jobs:
         when = _rfc822(j["first_seen_at"])
-        meta = " · ".join(filter(None, [j["company"], j["location"], j["remote_type"].replace("_", " "),
-                                        ", ".join(j["ghost"]) and f"signals: {', '.join(j['ghost'])}"]))
+        meta = " · ".join(
+            filter(
+                None,
+                [
+                    j["company"],
+                    j["location"],
+                    j["remote_type"].replace("_", " "),
+                    ", ".join(j["ghost"]) and f"signals: {', '.join(j['ghost'])}",
+                ],
+            )
+        )
         body = (meta + "\n\n" + (j.get("description") or ""))[:4000]
         items.append(
             "<item>"
             f"<title>{escape(j['title'])}{escape(' — ' + j['company']) if j['company'] else ''}</title>"
             f"<link>{escape(j['url'] or '')}</link>"
-            f"<guid isPermaLink=\"false\">{j['id']}</guid>"
+            f'<guid isPermaLink="false">{j["id"]}</guid>'
             f"<category>{escape(j['source'])}</category>"
             + (f"<pubDate>{when}</pubDate>" if when else "")
             + f"<description>{escape(body)}</description>"

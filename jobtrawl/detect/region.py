@@ -40,17 +40,28 @@ _TITLE_PATTERNS = [
 
 _DESC_PATTERNS = [
     # "open only to candidates based in Latin America", "only available to US residents"
-    re.compile(rf"\b(?:open|available)\s+(?:only\s+)?to\s+(?:{_PEOPLE}\s+)?(?:{_BASED}\s+)?(?:in|from)\s+(?P<r>{_REGION_RE})\b", re.IGNORECASE),
-    re.compile(rf"\bonly\s+(?:open|available)\s+to\s+(?:{_PEOPLE}\s+)?(?:{_BASED}\s+)?(?:in|from)\s+(?P<r>{_REGION_RE})\b", re.IGNORECASE),
+    re.compile(
+        rf"\b(?:open|available)\s+(?:only\s+)?to\s+(?:{_PEOPLE}\s+)?(?:{_BASED}\s+)?(?:in|from)\s+(?P<r>{_REGION_RE})\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"\bonly\s+(?:open|available)\s+to\s+(?:{_PEOPLE}\s+)?(?:{_BASED}\s+)?(?:in|from)\s+(?P<r>{_REGION_RE})\b",
+        re.IGNORECASE,
+    ),
     re.compile(rf"\b(?:open|available)\s+only\s+to\s+(?P<r>{_REGION_RE})[\s-]+(?:based\s+)?{_PEOPLE}", re.IGNORECASE),
     # "must be based in the US", "you must reside in Canada"
-    re.compile(rf"\bmust\s+(?:be\s+)?(?:based|located|residing|reside|live)\s+in\s+(?P<r>{_REGION_RE})\b", re.IGNORECASE),
+    re.compile(
+        rf"\bmust\s+(?:be\s+)?(?:based|located|residing|reside|live)\s+in\s+(?P<r>{_REGION_RE})\b", re.IGNORECASE
+    ),
     # "candidates must be located in Europe", "applicants based in LATAM only"
     re.compile(rf"\b{_PEOPLE}\s+(?:must\s+be\s+)?{_BASED}\s+in\s+(?P<r>{_REGION_RE})\s+only\b", re.IGNORECASE),
     # "US-based candidates only", "LATAM candidates only"
     re.compile(rf"\b(?P<r>{_REGION_RE})[\s-]+(?:based\s+)?{_PEOPLE}\s+only\b", re.IGNORECASE),
     # "we are only hiring in the US", "only accepting applicants from LATAM"
-    re.compile(rf"\bonly\s+(?:hiring|accepting|considering|recruiting)\s+(?:{_PEOPLE}\s+)?(?:{_BASED}\s+)?(?:in|from)\s+(?P<r>{_REGION_RE})\b", re.IGNORECASE),
+    re.compile(
+        rf"\bonly\s+(?:hiring|accepting|considering|recruiting)\s+(?:{_PEOPLE}\s+)?(?:{_BASED}\s+)?(?:in|from)\s+(?P<r>{_REGION_RE})\b",
+        re.IGNORECASE,
+    ),
     # "this role is remote within the US"
     re.compile(rf"\bremote\s+(?:with)?in\s+(?P<r>{_REGION_RE})\s+only\b", re.IGNORECASE),
 ]

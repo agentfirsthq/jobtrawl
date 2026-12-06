@@ -25,10 +25,7 @@ log = logging.getLogger("collector")
 
 API_HOST = "https://apus-api.theprotocol.it"
 ORIGIN = "https://theprotocol.it"
-UA = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0 Safari/537.36"
-)
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0 Safari/537.36"
 APP_HEADERS = {
     "Origin": ORIGIN,
     "Referer": ORIGIN + "/",
@@ -36,10 +33,16 @@ APP_HEADERS = {
     "x-application-version": "4.4.1338",
 }
 EMPTY_FILTER = {
-    "cities": [], "isSupportingUkraine": False, "keywords": [],
-    "onlyWithProjectDescription": False, "positionLevelIds": [],
-    "regionsOfWorld": [], "specializationsCodes": [], "expectedTechnologies": [],
-    "typesOfContractIds": [], "workModeCodes": [],
+    "cities": [],
+    "isSupportingUkraine": False,
+    "keywords": [],
+    "onlyWithProjectDescription": False,
+    "positionLevelIds": [],
+    "regionsOfWorld": [],
+    "specializationsCodes": [],
+    "expectedTechnologies": [],
+    "typesOfContractIds": [],
+    "workModeCodes": [],
 }
 _REMOTE = {
     "remote": RemoteType.FULLY_REMOTE,
@@ -89,10 +92,7 @@ class TheProtocolCollector(BaseCollector):
             page = 1
             while len(jobs) < limit:
                 self._throttle()
-                url = (
-                    f"{API_HOST}/offers/_search"
-                    f"?pageNumber={page}&orderby.field=Relevance&pageSize={per_page}"
-                )
+                url = f"{API_HOST}/offers/_search?pageNumber={page}&orderby.field=Relevance&pageSize={per_page}"
                 resp = client.post(url, headers=headers, json=EMPTY_FILTER)
                 if resp.status_code != 200:
                     log.warning("theprotocol page %d: HTTP %d", page, resp.status_code)
@@ -113,18 +113,9 @@ class TheProtocolCollector(BaseCollector):
         modes = [str(m).lower() for m in (it.get("workModes") or [])]
         remote_type = next((_REMOTE[m] for m in modes if m in _REMOTE), RemoteType.UNKNOWN)
 
-        cities = ", ".join(
-            w.get("city") for w in (it.get("workplace") or [])
-            if isinstance(w, dict) and w.get("city")
-        )
-        levels = ", ".join(
-            p.get("value", "") for p in (it.get("positionLevels") or [])
-            if isinstance(p, dict)
-        )
-        contracts = ", ".join(
-            c.get("value", "") for c in (it.get("typesOfContracts") or [])
-            if isinstance(c, dict)
-        )
+        cities = ", ".join(w.get("city") for w in (it.get("workplace") or []) if isinstance(w, dict) and w.get("city"))
+        levels = ", ".join(p.get("value", "") for p in (it.get("positionLevels") or []) if isinstance(p, dict))
+        contracts = ", ".join(c.get("value", "") for c in (it.get("typesOfContracts") or []) if isinstance(c, dict))
 
         slug = it.get("offerUrlName", "")
         url = f"{ORIGIN}/praca/{slug}" if slug else ORIGIN
@@ -151,7 +142,8 @@ class TheProtocolCollector(BaseCollector):
         if not slug or slug == job.url:
             return False
         d = self.fetch(
-            f"{API_HOST}/offers/{slug}", headers={**APP_HEADERS, "Accept": "application/json", "User-Agent": UA},
+            f"{API_HOST}/offers/{slug}",
+            headers={**APP_HEADERS, "Accept": "application/json", "User-Agent": UA},
         ).json()
         sections = []
         for s in d.get("textSections") or []:

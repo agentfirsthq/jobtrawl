@@ -16,7 +16,6 @@ prepend it to the description so heuristic scoring picks up the AI angle even
 when the raw Indeed copy is generic.
 """
 
-
 from jobtrawl.collectors.base import BaseCollector
 from jobtrawl.models import NormalizedJob, RemoteType, parse_date
 

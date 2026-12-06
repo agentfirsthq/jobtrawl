@@ -32,14 +32,11 @@ def fts_query(q: str) -> str:
     "rust" finds "Rust" and "Rustacean", never "trust"; "ai" and "go" stay exact
     so they skip "aim" and "google".
     """
-    return " ".join(
-        f'"{word}"*' if len(word) >= 4 else f'"{word}"' for word in _WORD_RE.findall(q)
-    )
+    return " ".join(f'"{word}"*' if len(word) >= 4 else f'"{word}"' for word in _WORD_RE.findall(q))
 
 
 _LONG_OPEN_SQL = (
-    f"julianday(COALESCE(last_seen_at, scraped_at)) - julianday(COALESCE(posted_at, scraped_at)) "
-    f">= {LONG_OPEN_DAYS}"
+    f"julianday(COALESCE(last_seen_at, scraped_at)) - julianday(COALESCE(posted_at, scraped_at)) >= {LONG_OPEN_DAYS}"
 )
 
 
@@ -103,11 +100,24 @@ def job_dict(row, latest_run_id: int | None, with_description: bool = False) -> 
     return d
 
 
-def search_jobs(conn: sqlite3.Connection, *, q: str = "", country: str = "", remote: str = "",
-                source: str = "", skill: str = "", days: int = 0, min_score: int | None = None,
-                hide_ghost: bool = False, include_closed: bool = False, new_only: bool = False,
-                sort: str = "", limit: int | None = 50, offset: int = 0,
-                with_description: bool = False) -> tuple[int, list[dict]]:
+def search_jobs(
+    conn: sqlite3.Connection,
+    *,
+    q: str = "",
+    country: str = "",
+    remote: str = "",
+    source: str = "",
+    skill: str = "",
+    days: int = 0,
+    min_score: int | None = None,
+    hide_ghost: bool = False,
+    include_closed: bool = False,
+    new_only: bool = False,
+    sort: str = "",
+    limit: int | None = 50,
+    offset: int = 0,
+    with_description: bool = False,
+) -> tuple[int, list[dict]]:
     where, params = ["1=1"], []
     match = fts_query(q)
     if match:
@@ -171,9 +181,13 @@ def get_job(conn: sqlite3.Connection, job_id: str) -> dict | None:
 
 def stats(conn: sqlite3.Connection) -> dict:
     def facet(col: str) -> list[dict]:
-        return [{"value": v, "count": n} for v, n in conn.execute(
-            f"SELECT {col}, COUNT(*) n FROM jobs WHERE closed_at IS NULL AND {col} IS NOT NULL "
-            f"GROUP BY 1 ORDER BY n DESC")]
+        return [
+            {"value": v, "count": n}
+            for v, n in conn.execute(
+                f"SELECT {col}, COUNT(*) n FROM jobs WHERE closed_at IS NULL AND {col} IS NOT NULL "
+                f"GROUP BY 1 ORDER BY n DESC"
+            )
+        ]
 
     sources = facet("CASE WHEN instr(source, ':') THEN substr(source, 1, instr(source, ':') - 1) ELSE source END")
     return {
@@ -187,18 +201,31 @@ def stats(conn: sqlite3.Connection) -> dict:
 
 def diff(conn: sqlite3.Connection, run_id: int | None = None) -> dict:
     """Jobs first stored by a run, and jobs it found gone (latest run by default)."""
-    run = latest_run(conn) if run_id is None else (
-        dict(r) if (r := conn.execute(
-            "SELECT id, started_at, finished_at, new, seen, gone FROM runs WHERE id = ?", (run_id,)
-        ).fetchone()) else None)
+    run = (
+        latest_run(conn)
+        if run_id is None
+        else (
+            dict(r)
+            if (
+                r := conn.execute(
+                    "SELECT id, started_at, finished_at, new, seen, gone FROM runs WHERE id = ?", (run_id,)
+                ).fetchone()
+            )
+            else None
+        )
+    )
     if run is None:
         return {"run": None, "new": [], "gone": []}
     latest = latest_run(conn)
     latest_id = latest["id"] if latest else None
 
     def rows(col: str) -> list[dict]:
-        return [job_dict(r, latest_id) for r in conn.execute(
-            f"SELECT {_LIST_COLS} FROM jobs WHERE {col} = ? ORDER BY company, title", (run["id"],))]
+        return [
+            job_dict(r, latest_id)
+            for r in conn.execute(
+                f"SELECT {_LIST_COLS} FROM jobs WHERE {col} = ? ORDER BY company, title", (run["id"],)
+            )
+        ]
 
     return {"run": run, "new": rows("first_run"), "gone": rows("gone_run")}
 
@@ -211,16 +238,19 @@ def source_health(conn: sqlite3.Connection, runs: int = 10) -> dict:
     degraded — returned under a third of its usual count, or some boards failed;
     ok       — otherwise.
     """
-    recent = [dict(r) for r in conn.execute(
-        "SELECT id, started_at, finished_at, new, seen, gone FROM runs "
-        "WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT ?", (runs,))][::-1]
+    recent = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT id, started_at, finished_at, new, seen, gone FROM runs "
+            "WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT ?",
+            (runs,),
+        )
+    ][::-1]
     if not recent:
         return {"runs": [], "sources": []}
     ids = [r["id"] for r in recent]
     history: dict[str, dict[int, sqlite3.Row]] = {}
-    for r in conn.execute(
-        f"SELECT * FROM run_sources WHERE run_id IN ({', '.join('?' * len(ids))})", ids
-    ):
+    for r in conn.execute(f"SELECT * FROM run_sources WHERE run_id IN ({', '.join('?' * len(ids))})", ids):
         history.setdefault(r["source"], {})[r["run_id"]] = r
     out = []
     for source, by_run in sorted(history.items()):
@@ -238,11 +268,17 @@ def source_health(conn: sqlite3.Connection, runs: int = 10) -> dict:
             status = "degraded"
         else:
             status = "ok"
-        out.append({
-            "source": source, "status": status, "last_count": last["jobs"], "typical_count": typical,
-            "history": counts, "last_error": last["error"] or last["warnings"],
-            "seconds": last["seconds"],
-        })
+        out.append(
+            {
+                "source": source,
+                "status": status,
+                "last_count": last["jobs"],
+                "typical_count": typical,
+                "history": counts,
+                "last_error": last["error"] or last["warnings"],
+                "seconds": last["seconds"],
+            }
+        )
     order = {"failing": 0, "empty": 1, "degraded": 2, "ok": 3}
     out.sort(key=lambda s: (order[s["status"]], s["source"]))
     return {"runs": recent, "sources": out}

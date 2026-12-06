@@ -1,7 +1,7 @@
 """Collect tech job postings from job boards and company ATS pages.
 
-    from jobtrawl import collect
-    jobs = collect(["remoteok", "remotive"], ats={"greenhouse": ["anthropic"]})
+from jobtrawl import collect
+jobs = collect(["remoteok", "remotive"], ats={"greenhouse": ["anthropic"]})
 """
 
 from jobtrawl.models import NormalizedJob
@@ -20,10 +20,17 @@ def sources() -> list[str]:
     return sorted(COLLECTORS)
 
 
-def collect(sources: list[str] | None = None, *, ats: dict[str, list] | list[str] | None = None,
-            config: dict | None = None, db_path: str = ":memory:",
-            keep_languages: list[str] | None = None, dev_only: bool = True,
-            max_age_days: int = 30, proxy: str | None = None) -> list[NormalizedJob]:
+def collect(
+    sources: list[str] | None = None,
+    *,
+    ats: dict[str, list] | list[str] | None = None,
+    config: dict | None = None,
+    db_path: str = ":memory:",
+    keep_languages: list[str] | None = None,
+    dev_only: bool = True,
+    max_age_days: int = 30,
+    proxy: str | None = None,
+) -> list[NormalizedJob]:
     """Run collectors and return the jobs that are new to `db_path`.
 
     sources: collector names (see `sources()`); default `DEFAULT_SOURCES`.
@@ -55,8 +62,12 @@ def collect(sources: list[str] | None = None, *, ats: dict[str, list] | list[str
         if "ats" not in names:
             names.append("ats")
     cfg["sources"] = {n: True for n in names}
-    cfg["filter"] = {**(cfg.get("filter") or {}), "keep_languages": keep_languages or [],
-                     "dev_only": dev_only, "max_age_days": max_age_days}
+    cfg["filter"] = {
+        **(cfg.get("filter") or {}),
+        "keep_languages": keep_languages or [],
+        "dev_only": dev_only,
+        "max_age_days": max_age_days,
+    }
     if proxy:
         cfg["proxy"] = proxy
 

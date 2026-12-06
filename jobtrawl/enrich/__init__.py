@@ -1,5 +1,6 @@
 """Post-collection enrichment: pull structured fields out of free-form
 descriptions when the upstream source didn't give them to us."""
+
 from jobtrawl.enrich.metadata import (
     backfill_metadata,
     extract_employment,

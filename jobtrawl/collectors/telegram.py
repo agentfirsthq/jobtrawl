@@ -100,7 +100,7 @@ class TelegramCollector(BaseCollector):
 
 def _iter_channels(text: str):
     for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()   # strip inline comments
+        line = line.split("#", 1)[0].strip()  # strip inline comments
         if not line:
             continue
         handle = _HANDLE_RE.sub("", line).lstrip("@").rstrip("/")

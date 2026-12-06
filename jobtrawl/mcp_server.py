@@ -31,8 +31,7 @@ new_only: only jobs first seen in the latest run.
 sort: relevance (default with q; title hits first) | new (default without q) | score. limit: at most 100."""
 
 
-def _tool(name: str, description: str, props: dict, fn: Callable[..., dict],
-          required: tuple[str, ...] = ()) -> dict:
+def _tool(name: str, description: str, props: dict, fn: Callable[..., dict], required: tuple[str, ...] = ()) -> dict:
     schema = {"type": "object", "properties": props, "additionalProperties": False}
     if required:
         schema["required"] = list(required)
@@ -69,16 +68,43 @@ def build_tools(db_path: str) -> dict[str, dict]:
             return query.stats(c)
 
     tools = [
-        _tool("search_jobs", _SEARCH_DOC, {
-            "q": _STR, "country": _STR, "remote": _STR, "source": _STR, "skill": _STR, "days": _INT,
-            "hide_ghost": _BOOL, "new_only": _BOOL, "sort": {"type": "string", "enum": ["relevance", "new", "score"]},
-            "limit": _INT, "offset": _INT}, search_jobs),
-        _tool("get_job", "Full posting with description, by the id returned from search_jobs.",
-              {"job_id": _STR}, get_job, required=("job_id",)),
-        _tool("new_jobs", "Jobs first stored by a run and jobs that disappeared in it (latest run by default).",
-              {"run_id": _INT}, new_jobs),
-        _tool("source_health", "Per-source status (ok / degraded / empty / failing) over recent runs.",
-              {"runs": _INT}, source_health),
+        _tool(
+            "search_jobs",
+            _SEARCH_DOC,
+            {
+                "q": _STR,
+                "country": _STR,
+                "remote": _STR,
+                "source": _STR,
+                "skill": _STR,
+                "days": _INT,
+                "hide_ghost": _BOOL,
+                "new_only": _BOOL,
+                "sort": {"type": "string", "enum": ["relevance", "new", "score"]},
+                "limit": _INT,
+                "offset": _INT,
+            },
+            search_jobs,
+        ),
+        _tool(
+            "get_job",
+            "Full posting with description, by the id returned from search_jobs.",
+            {"job_id": _STR},
+            get_job,
+            required=("job_id",),
+        ),
+        _tool(
+            "new_jobs",
+            "Jobs first stored by a run and jobs that disappeared in it (latest run by default).",
+            {"run_id": _INT},
+            new_jobs,
+        ),
+        _tool(
+            "source_health",
+            "Per-source status (ok / degraded / empty / failing) over recent runs.",
+            {"runs": _INT},
+            source_health,
+        ),
         _tool("stats", "Open job count, last run, and counts per country and source.", {}, stats),
     ]
     return {t["name"]: t for t in tools}

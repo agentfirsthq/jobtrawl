@@ -10,8 +10,14 @@ from jobtrawl.collectors.base import BaseCollector
 from jobtrawl.models import NormalizedJob, RemoteType, parse_date
 
 API = "https://jobgether.com/api/v1/jobs"
-_CONTRACT = {"full time": "full-time", "part time": "part-time", "fixed term": "contract",
-             "freelance": "contract", "internship": "intern", "internships": "intern"}
+_CONTRACT = {
+    "full time": "full-time",
+    "part time": "part-time",
+    "fixed term": "contract",
+    "freelance": "contract",
+    "internship": "intern",
+    "internships": "intern",
+}
 _SALARY_RE = re.compile(r"(\d+)\s*-\s*(\d+)\s*([A-Z]{3})")
 
 
@@ -31,8 +37,7 @@ class JobgetherCollector(BaseCollector):
         for kw in keywords:
             found = 0
             for page in range(1, 11):
-                params = {"keyword": kw, "locations": slug, "remoteType": "full-remote",
-                          "limit": 25, "page": page}
+                params = {"keyword": kw, "locations": slug, "remoteType": "full-remote", "limit": 25, "page": page}
                 data = self.fetch(API, params=params).json()
                 for it in data.get("jobs") or []:
                     if it["id"] in seen:

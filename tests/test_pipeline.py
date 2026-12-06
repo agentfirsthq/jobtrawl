@@ -25,8 +25,10 @@ class _Broken(BaseCollector):
 
 def test_run_filters_records_failures_and_stores_only_new(store, monkeypatch):
     monkeypatch.setattr(pipeline, "COLLECTORS", {"board": _Board, "broken": _Broken})
-    config = {"sources": {"board": True, "broken": True},
-              "filter": {"dev_only": True, "max_age_days": 30, "keep_languages": []}}
+    config = {
+        "sources": {"board": True, "broken": True},
+        "filter": {"dev_only": True, "max_age_days": 30, "keep_languages": []},
+    }
 
     first = pipeline.run(config, store)
     assert [j.title for j in first.new_jobs] == ["Senior Python Engineer"]

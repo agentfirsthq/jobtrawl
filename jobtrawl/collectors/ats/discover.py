@@ -61,8 +61,7 @@ def _front_matter(text: str) -> dict:
         return {}
 
 
-def remoteintech(client: httpx.Client, regions: set[str] | None = None,
-                 policies: set[str] | None = None) -> list[dict]:
+def remoteintech(client: httpx.Client, regions: set[str] | None = None, policies: set[str] | None = None) -> list[dict]:
     """Companies from remoteintech/remote-jobs: [{name, careers_url}]."""
     data = client.get(REMOTEINTECH, follow_redirects=True).raise_for_status().content
     out = []

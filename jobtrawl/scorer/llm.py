@@ -14,6 +14,7 @@ from jobtrawl.scorer.prompts import AI_KEYWORDS_RE, SYSTEM_TEMPLATE, TECH_KEYWOR
 
 log = logging.getLogger("scorer.llm")
 
+
 def _profile_text(path: Path) -> str:
     if path.exists():
         return path.read_text(encoding="utf-8").strip()
@@ -74,8 +75,13 @@ def score_jobs(db_path: str, profile_path: Path, *, limit: int = 100, rescore: b
             (limit,),
         ).fetchall()
 
-        stats = {"total": len(rows), "skipped": 0, "scored": 0, "failed": 0,
-                 "by_band": {"<40": 0, "40-69": 0, "70-89": 0, "90+": 0}}
+        stats = {
+            "total": len(rows),
+            "skipped": 0,
+            "scored": 0,
+            "failed": 0,
+            "by_band": {"<40": 0, "40-69": 0, "70-89": 0, "90+": 0},
+        }
 
         for row in rows:
             skip, why = _is_obviously_irrelevant(row)
@@ -87,13 +93,13 @@ def score_jobs(db_path: str, profile_path: Path, *, limit: int = 100, rescore: b
                 stats["skipped"] += 1
                 continue
             if llm.exhausted:
-                log.warning("LLM rate-limited %d times in a row — stopping, rest stays unscored",
-                            llm.rate_limited_streak)
+                log.warning(
+                    "LLM rate-limited %d times in a row — stopping, rest stays unscored", llm.rate_limited_streak
+                )
                 break
             try:
                 # Prefill the JSON opener so small OSS models can't prepend prose.
-                result = llm.chat_json(system, _job_blob(row), max_tokens=300,
-                                       assistant_prefill='{"signals":')
+                result = llm.chat_json(system, _job_blob(row), max_tokens=300, assistant_prefill='{"signals":')
                 # The model returns 0-5; we store 0-100 so the rest of the
                 # stack (DB column, frontend bands, sort order) keeps working.
                 raw = int(result.get("score", 0))
@@ -115,8 +121,13 @@ def score_jobs(db_path: str, profile_path: Path, *, limit: int = 100, rescore: b
             stats["by_band"][_band(score)] += 1
             if (stats["scored"] + stats["failed"]) % 25 == 0:
                 conn.commit()
-                log.info("progress: %d scored, %d failed, tokens in=%d out=%d",
-                         stats["scored"], stats["failed"], llm.tokens_in, llm.tokens_out)
+                log.info(
+                    "progress: %d scored, %d failed, tokens in=%d out=%d",
+                    stats["scored"],
+                    stats["failed"],
+                    llm.tokens_in,
+                    llm.tokens_out,
+                )
 
         conn.commit()
     finally:

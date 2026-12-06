@@ -77,10 +77,11 @@ class Store:
         wanted = list(set(hashes))
         found: set[str] = set()
         for i in range(0, len(wanted), _BATCH_SIZE):
-            chunk = wanted[i:i + _BATCH_SIZE]
+            chunk = wanted[i : i + _BATCH_SIZE]
             marks = ", ".join("?" * len(chunk))
             found.update(
-                r[0] for r in self.conn.execute(
+                r[0]
+                for r in self.conn.execute(
                     f"SELECT dedup_hash FROM jobs WHERE dedup_hash IN ({marks}) "
                     f"UNION SELECT dedup_hash FROM rejected WHERE dedup_hash IN ({marks})",
                     chunk + chunk,
@@ -102,8 +103,9 @@ class Store:
             row = job.to_row()
             row["needs_enrichment"] = int(row["needs_enrichment"])
             row["us_only"] = int(row["us_only"])
-            rows.append({**{c: row.get(c) for c in COLUMNS},
-                         "first_run": run_id, "last_seen_run": run_id, "last_seen_at": now})
+            rows.append(
+                {**{c: row.get(c) for c in COLUMNS}, "first_run": run_id, "last_seen_run": run_id, "last_seen_at": now}
+            )
         if not rows:
             return 0
         cols = [*COLUMNS, "first_run", "last_seen_run", "last_seen_at"]
@@ -114,15 +116,16 @@ class Store:
         self.conn.commit()
         return cur.rowcount
 
-    # --- run lifecycle ---------------------------------------------------
+    # run lifecycle
 
     def start_run(self) -> int:
         cur = self.conn.execute("INSERT INTO runs (started_at) VALUES (?)", (_now(),))
         self.conn.commit()
         return int(cur.lastrowid)
 
-    def record_source(self, run_id: int, source: str, jobs: int, error: str | None,
-                      warnings: list[str], seconds: float) -> None:
+    def record_source(
+        self, run_id: int, source: str, jobs: int, error: str | None, warnings: list[str], seconds: float
+    ) -> None:
         self.conn.execute(
             "INSERT OR REPLACE INTO run_sources (run_id, source, jobs, error, warnings, seconds) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -146,10 +149,11 @@ class Store:
         now = _now()
         seen, reposts = [], []
         for i in range(0, len(hashes), _BATCH_SIZE):
-            chunk = hashes[i:i + _BATCH_SIZE]
+            chunk = hashes[i : i + _BATCH_SIZE]
             rows = self.conn.execute(
                 f"SELECT dedup_hash, posted_at, closed_at FROM jobs "
-                f"WHERE dedup_hash IN ({', '.join('?' * len(chunk))})", chunk,
+                f"WHERE dedup_hash IN ({', '.join('?' * len(chunk))})",
+                chunk,
             ).fetchall()
             for r in rows:
                 seen.append((run_id, now, r["dedup_hash"]))
@@ -159,10 +163,13 @@ class Store:
                 if r["closed_at"] or (old and new and new - old >= _REPOST_GAP):
                     reposts.append(((new or old).isoformat() if (new or old) else None, r["dedup_hash"]))
         self.conn.executemany(
-            "UPDATE jobs SET last_seen_run = ?, last_seen_at = ?, gone_run = NULL WHERE dedup_hash = ?", seen)
+            "UPDATE jobs SET last_seen_run = ?, last_seen_at = ?, gone_run = NULL WHERE dedup_hash = ?", seen
+        )
         self.conn.executemany(
             "UPDATE jobs SET repost_count = repost_count + 1, posted_at = COALESCE(?, posted_at), "
-            "closed_at = NULL WHERE dedup_hash = ?", reposts)
+            "closed_at = NULL WHERE dedup_hash = ?",
+            reposts,
+        )
         self.conn.commit()
         return len(reposts)
 
@@ -173,7 +180,8 @@ class Store:
         posting); rows missing from a job board may just have scrolled out of
         its result window, so they are only marked gone."""
         prev = self.conn.execute(
-            "SELECT MAX(id) FROM runs WHERE id < ? AND finished_at IS NOT NULL", (run_id,)).fetchone()[0]
+            "SELECT MAX(id) FROM runs WHERE id < ? AND finished_at IS NOT NULL", (run_id,)
+        ).fetchone()[0]
         if prev is None:
             return 0
         gone, closed = [], []
@@ -204,8 +212,7 @@ class Store:
 
     def get_unnotified(self, limit: int = 50) -> list[sqlite3.Row]:
         return self.conn.execute(
-            "SELECT * FROM jobs WHERE status = 'new' AND notified_at IS NULL "
-            "ORDER BY scraped_at DESC LIMIT ?",
+            "SELECT * FROM jobs WHERE status = 'new' AND notified_at IS NULL ORDER BY scraped_at DESC LIMIT ?",
             (limit,),
         ).fetchall()
 

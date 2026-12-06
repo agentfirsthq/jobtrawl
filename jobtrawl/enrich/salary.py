@@ -17,13 +17,24 @@ from typing import NamedTuple
 log = logging.getLogger("enrich.salary")
 
 _CURRENCY_MAP: dict[str, str] = {
-    "$": "USD", "USD": "USD", "US$": "USD",
-    "€": "EUR", "EUR": "EUR",
-    "£": "GBP", "GBP": "GBP",
-    "CHF": "CHF", "CAD": "CAD", "AUD": "AUD",
-    "PLN": "PLN", "ZŁ": "PLN", "ZL": "PLN",
-    "SEK": "SEK", "NOK": "NOK", "DKK": "DKK",
-    "INR": "INR", "₹": "INR",
+    "$": "USD",
+    "USD": "USD",
+    "US$": "USD",
+    "€": "EUR",
+    "EUR": "EUR",
+    "£": "GBP",
+    "GBP": "GBP",
+    "CHF": "CHF",
+    "CAD": "CAD",
+    "AUD": "AUD",
+    "PLN": "PLN",
+    "ZŁ": "PLN",
+    "ZL": "PLN",
+    "SEK": "SEK",
+    "NOK": "NOK",
+    "DKK": "DKK",
+    "INR": "INR",
+    "₹": "INR",
 }
 
 # Strip HTML tags before parsing — descriptions often arrive as HTML.
@@ -76,7 +87,7 @@ def extract_salary(text: str) -> SalaryRange | None:
         if period and re.search(r"(month|mo|hour|hr)", period, re.IGNORECASE):
             continue
         # Check 60 chars of context for funding/credits/etc.
-        ctx = plain[max(0, m.start() - 30): m.end() + 30]
+        ctx = plain[max(0, m.start() - 30) : m.end() + 30]
         if _NEGATIVE_CONTEXT_RE.search(ctx):
             continue
         try:
@@ -114,8 +125,7 @@ def backfill_salary(db_path: str) -> int:
             updates.append((s.min, s.max, s.currency, h))
     if updates:
         conn.executemany(
-            "UPDATE jobs SET salary_min = ?, salary_max = ?, salary_currency = ? "
-            "WHERE dedup_hash = ?",
+            "UPDATE jobs SET salary_min = ?, salary_max = ?, salary_currency = ? WHERE dedup_hash = ?",
             updates,
         )
         conn.commit()

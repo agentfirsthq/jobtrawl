@@ -118,8 +118,10 @@ class NormalizedJob:
     _dedup_hash: str | None = field(default=None, repr=False, compare=False)
 
     def __repr__(self) -> str:
-        return (f"NormalizedJob(title={self.title!r}, company={self.company!r}, "
-                f"source={self.source!r}, dedup_hash={self.dedup_hash!r})")
+        return (
+            f"NormalizedJob(title={self.title!r}, company={self.company!r}, "
+            f"source={self.source!r}, dedup_hash={self.dedup_hash!r})"
+        )
 
     def __post_init__(self) -> None:
         if "://" in self.url and not _URL_SCHEME_RE.match(self.url):

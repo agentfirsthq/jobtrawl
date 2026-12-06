@@ -23,7 +23,8 @@ _SHORT_REMOTE = re.compile(
 )
 _SHORT_HYBRID = re.compile(r"\bhybrid|hybryd|\bh[íi]brid|\bpartial(ly)?\s+remote\b", re.IGNORECASE)
 _SHORT_ONSITE = re.compile(
-    r"\b(on[\s-]?site|in[\s-]?office|office[\s-]?based|in[\s-]?person|stacjonarn|pr[ée]sentiel)", re.IGNORECASE,
+    r"\b(on[\s-]?site|in[\s-]?office|office[\s-]?based|in[\s-]?person|stacjonarn|pr[ée]sentiel)",
+    re.IGNORECASE,
 )
 
 # Description patterns — ordered: negation > hybrid > remote > onsite.

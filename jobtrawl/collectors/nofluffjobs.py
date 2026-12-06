@@ -78,9 +78,7 @@ class NoFluffJobsCollector(BaseCollector):
         if req.get("description"):
             parts.append("Requirements:\n" + html_to_text(str(req["description"])))
         for label, key in (("Must have", "musts"), ("Nice to have", "nices")):
-            names = [
-                (m.get("value") if isinstance(m, dict) else str(m)) for m in (req.get(key) or [])
-            ]
+            names = [(m.get("value") if isinstance(m, dict) else str(m)) for m in (req.get(key) or [])]
             names = [n for n in names if n]
             if names:
                 parts.append(f"{label}: " + ", ".join(names))

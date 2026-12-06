@@ -6,14 +6,14 @@ import sqlite3
 
 log = logging.getLogger("enrich.metadata")
 
-# --- Seniority -----------------------------------------------------------------
+# Seniority
 # Order matters: principal/staff captured before "senior", senior before "mid".
 _SENIORITY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("executive", re.compile(r"\b(?:vp|cto|cpo|ceo|cmo|cfo|chief)\b", re.IGNORECASE)),
     ("principal", re.compile(r"\b(?:principal|staff|director|head[\s-]of)\b", re.IGNORECASE)),
-    ("senior",    re.compile(r"\b(?:senior|sr\.?|lead|tech\s+lead)\b", re.IGNORECASE)),
-    ("mid",       re.compile(r"\b(?:mid[\s-]?level|mid[\s-]?senior|intermediate)\b", re.IGNORECASE)),
-    ("junior",    re.compile(r"\b(?:junior|jr\.?|jnr|entry[\s-]?level|graduate|intern\w*)\b", re.IGNORECASE)),
+    ("senior", re.compile(r"\b(?:senior|sr\.?|lead|tech\s+lead)\b", re.IGNORECASE)),
+    ("mid", re.compile(r"\b(?:mid[\s-]?level|mid[\s-]?senior|intermediate)\b", re.IGNORECASE)),
+    ("junior", re.compile(r"\b(?:junior|jr\.?|jnr|entry[\s-]?level|graduate|intern\w*)\b", re.IGNORECASE)),
 ]
 
 
@@ -26,18 +26,26 @@ def extract_seniority(title: str, description: str = "") -> str | None:
     return None
 
 
-# --- Employment type -----------------------------------------------------------
+# Employment type
 _EMPLOYMENT_RE = re.compile(
     r"\b(full[\s-]?time|part[\s-]?time|contract(?:or)?|freelanc(?:e|er)|"
     r"internship|temporary|permanent)\b",
     re.IGNORECASE,
 )
 _EMP_MAP = {
-    "full time": "full-time", "fulltime": "full-time", "full-time": "full-time",
-    "part time": "part-time", "parttime": "part-time", "part-time": "part-time",
-    "contract": "contract", "contractor": "contract",
-    "freelance": "freelance", "freelancer": "freelance",
-    "internship": "intern", "temporary": "contract", "permanent": "full-time",
+    "full time": "full-time",
+    "fulltime": "full-time",
+    "full-time": "full-time",
+    "part time": "part-time",
+    "parttime": "part-time",
+    "part-time": "part-time",
+    "contract": "contract",
+    "contractor": "contract",
+    "freelance": "freelance",
+    "freelancer": "freelance",
+    "internship": "intern",
+    "temporary": "contract",
+    "permanent": "full-time",
 }
 
 
@@ -48,7 +56,7 @@ def extract_employment(text: str) -> str | None:
     return _EMP_MAP.get(m.group(1).lower().strip())
 
 
-# --- Visa sponsorship ----------------------------------------------------------
+# Visa sponsorship
 _VISA_POS_RE = re.compile(
     r"\b(?:visa[\s-]?sponsorship(?:\s+(?:available|offered|provided))?|"
     r"will\s+sponsor|h[-]?1b[\s-]?(?:welcome|sponsor)|"
@@ -74,7 +82,8 @@ def extract_visa_friendly(text: str) -> bool | None:
     return None
 
 
-# --- Backfill driver -----------------------------------------------------------
+# Backfill driver
+
 
 def backfill_metadata(db_path: str) -> dict:
     conn = sqlite3.connect(db_path)

@@ -37,30 +37,33 @@ def _extract_text(data: dict) -> str:
     # Responses: output[] mixes reasoning + message items; text sits in message.content[].
     return "".join(
         c.get("text") or ""
-        for item in data.get("output") or [] if item.get("type") == "message"
-        for c in item.get("content") or [] if c.get("type") == "output_text"
+        for item in data.get("output") or []
+        if item.get("type") == "message"
+        for c in item.get("content") or []
+        if c.get("type") == "output_text"
     )
 
 
 class LLM:
-    def __init__(self, *, api_key: str | None = None, base_url: str | None = None,
-                 model: str | None = None, min_interval: float | None = None):
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str | None = None,
+        min_interval: float | None = None,
+    ):
         self.api_key = api_key or os.environ["LLM_API_KEY"]
         self.base_url = (base_url or os.getenv("LLM_BASE_URL") or DEFAULT_BASE).rstrip("/")
         self.model = model or os.getenv("LLM_MODEL") or DEFAULT_MODEL
         # Base throttle to stay under provider QPS limits (Z.ai/BigModel free
         # tier is aggressive — ~10s between calls keeps 429s rare).
-        self.min_interval = (
-            min_interval
-            if min_interval is not None
-            else float(os.getenv("LLM_MIN_INTERVAL", "10"))
-        )
+        self.min_interval = min_interval if min_interval is not None else float(os.getenv("LLM_MIN_INTERVAL", "10"))
         self.api = os.getenv("LLM_API", "chat")  # "chat" | "responses"
         self.reasoning_effort = os.getenv("LLM_REASONING_EFFORT", "minimal")
         # LLM_PROXY routes only LLM traffic through an HTTP proxy: some free
         # tiers rate-limit per exit IP, not per key.
-        self._client = httpx.Client(timeout=60 if self.api == "responses" else 30,
-                                    proxy=os.getenv("LLM_PROXY") or None)
+        self._client = httpx.Client(timeout=60 if self.api == "responses" else 30, proxy=os.getenv("LLM_PROXY") or None)
         # After MAX_STREAK consecutive rate-limited-out calls the provider is
         # exhausted for this run; callers check `exhausted` and stop instead
         # of sleeping through the whole backlog (136 × 47s seen in the wild).
@@ -73,8 +76,16 @@ class LLM:
     def close(self) -> None:
         self._client.close()
 
-    def chat_json(self, system: str, user: str, *, max_tokens: int = 500, temperature: float = 0.1,
-                  retries: int = 4, assistant_prefill: str | None = None) -> dict:
+    def chat_json(
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int = 500,
+        temperature: float = 0.1,
+        retries: int = 4,
+        assistant_prefill: str | None = None,
+    ) -> dict:
         """Call the chat endpoint expecting a JSON object back. Retries on 429 with backoff.
 
         assistant_prefill: if given, prepended to the assistant turn so the model
@@ -126,16 +137,18 @@ class LLM:
             except httpx.HTTPError as exc:
                 if attempt == retries - 1:
                     raise LLMError(str(exc)) from exc
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
                 continue
 
             if r.status_code == 429:
-                wait = min(2 ** attempt * 3, 30)
+                wait = min(2**attempt * 3, 30)
                 log.warning("llm 429 rate-limit, sleep %ds (attempt %d)", wait, attempt + 1)
                 time.sleep(wait)
                 continue
             if r.status_code != 200:
-                sanitized = re.sub(r'(Authorization|Bearer|api[_-]?key)[^&\s]+', r'\1:REDACTED', r.text[:200], flags=re.IGNORECASE)
+                sanitized = re.sub(
+                    r"(Authorization|Bearer|api[_-]?key)[^&\s]+", r"\1:REDACTED", r.text[:200], flags=re.IGNORECASE
+                )
                 raise LLMError(f"HTTP {r.status_code}: {sanitized}")
 
             data = r.json()
@@ -157,7 +170,7 @@ class LLM:
                 stripped = content.strip("`").lstrip("json").strip()
                 # Try to locate the outermost {...} substring as a last resort
                 if "{" in stripped and "}" in stripped:
-                    stripped = stripped[stripped.index("{"): stripped.rindex("}") + 1]
+                    stripped = stripped[stripped.index("{") : stripped.rindex("}") + 1]
                 try:
                     return json.loads(stripped)
                 except json.JSONDecodeError:

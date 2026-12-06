@@ -41,8 +41,9 @@ class JobTechCollector(BaseCollector):
         employer = (h.get("employer") or {}).get("name") or ""
         desc = (h.get("description") or {}).get("text") or ""
         emp_type = (h.get("employment_type") or {}).get("label") or "unknown"
-        tags = [t for t in ((h.get("occupation") or {}).get("label"),
-                            (h.get("occupation_field") or {}).get("label")) if t]
+        tags = [
+            t for t in ((h.get("occupation") or {}).get("label"), (h.get("occupation_field") or {}).get("label")) if t
+        ]
         return NormalizedJob(
             external_id=self.make_external_id(self.name, str(h.get("id", ""))),
             source=self.name,

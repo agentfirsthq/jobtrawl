@@ -8,8 +8,13 @@ from jobtrawl.collectors.base import BaseCollector, html_to_text
 from jobtrawl.models import NormalizedJob, RemoteType, parse_date
 
 API = "https://jobs.workable.com/api/v1/jobs"
-_EMPLOYMENT = {"full-time": "full-time", "part-time": "part-time", "contract": "contract",
-               "temporary": "contract", "internship": "intern"}
+_EMPLOYMENT = {
+    "full-time": "full-time",
+    "part-time": "part-time",
+    "contract": "contract",
+    "temporary": "contract",
+    "internship": "intern",
+}
 
 
 class WorkableSearchCollector(BaseCollector):

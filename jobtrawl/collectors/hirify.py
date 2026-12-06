@@ -19,15 +19,26 @@ PUBLIC_URL = "https://hirify.me/jobs/{slug}"
 
 # Keywords to query — match our vibeFilter tool set + a few title patterns.
 SEARCH_TERMS = [
-    "claude code", "cursor", "codex", "copilot", "windsurf", "aider",
-    "agentic", "vibe coding", "ai engineer", "llm engineer",
+    "claude code",
+    "cursor",
+    "codex",
+    "copilot",
+    "windsurf",
+    "aider",
+    "agentic",
+    "vibe coding",
+    "ai engineer",
+    "llm engineer",
 ]
 
 # Map hirify's `remote_type` field to ours. Their column is loose/often null,
 # so we fall back on `work_format` (list of {"name": ...}).
 _REMOTE_MAP = {
-    "remote": RemoteType.FULLY_REMOTE, "fully_remote": RemoteType.FULLY_REMOTE,
-    "hybrid": RemoteType.HYBRID, "office": RemoteType.ONSITE, "onsite": RemoteType.ONSITE,
+    "remote": RemoteType.FULLY_REMOTE,
+    "fully_remote": RemoteType.FULLY_REMOTE,
+    "hybrid": RemoteType.HYBRID,
+    "office": RemoteType.ONSITE,
+    "onsite": RemoteType.ONSITE,
 }
 
 
@@ -48,7 +59,7 @@ def _classify_remote(item: dict) -> RemoteType:
 
 def _salary_usd(item: dict) -> tuple[int | None, int | None]:
     """hirify enriches each row with salary_stats.vacancy_salary_usd: { min, max }."""
-    stats = (item.get("salary_stats") or {})
+    stats = item.get("salary_stats") or {}
     usd = stats.get("vacancy_salary_usd") or {}
     if isinstance(usd, dict):
         lo, hi = usd.get("min"), usd.get("max")

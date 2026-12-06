@@ -118,8 +118,14 @@ def _parse_header(first_line: str) -> tuple[str, str, str, RemoteType]:
         # No role-like segment: take the first that is not mode / noise /
         # location, else keep the whole line (roles are on a later line).
         title_seg = next(
-            (s for s in segs[1:] if not _MODE_RE.search(s) and not _NOISE_RE.search(s)
-             and not _REGION_RE.search(s) and detect_country(s) == "Unknown"),
+            (
+                s
+                for s in segs[1:]
+                if not _MODE_RE.search(s)
+                and not _NOISE_RE.search(s)
+                and not _REGION_RE.search(s)
+                and detect_country(s) == "Unknown"
+            ),
             None,
         )
         if title_seg is None:
@@ -135,12 +141,12 @@ def _parse_header(first_line: str) -> tuple[str, str, str, RemoteType]:
             # is left after the mode words is usually a location hint.
             rest = re.sub(r"\s+", " ", re.sub(r"[()]", " ", _MODE_RE.sub(" ", seg)))
             rest = re.sub(r"^\W*(and|or)\b|\b(and|or)\W*$", "", rest, flags=re.IGNORECASE).strip(" ,;-–—")
-            if rest and not _NOISE_RE.search(rest) and (
-                _REGION_RE.search(rest) or detect_country(rest) != "Unknown"
-            ):
+            if rest and not _NOISE_RE.search(rest) and (_REGION_RE.search(rest) or detect_country(rest) != "Unknown"):
                 loc_segs.append(rest)
-        elif len(seg) <= 60 and not _NOISE_RE.search(seg) and (
-            _REGION_RE.search(seg) or detect_country(seg) != "Unknown"
+        elif (
+            len(seg) <= 60
+            and not _NOISE_RE.search(seg)
+            and (_REGION_RE.search(seg) or detect_country(seg) != "Unknown")
         ):
             loc_segs.append(seg)
     mode = " ".join(mode_segs)

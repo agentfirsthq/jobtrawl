@@ -83,15 +83,40 @@ CREATE INDEX IF NOT EXISTS idx_jobs_sort ON jobs(score, posted_at, scraped_at);
 """
 
 COLUMNS = [
-    "dedup_hash", "external_id", "source", "title", "company", "url",
-    "description", "location", "remote_type", "job_type", "seniority",
-    "salary_min", "salary_max", "salary_currency", "tags", "skills", "posted_at", "scraped_at",
-    "needs_enrichment", "us_only", "country", "language", "board",
+    "dedup_hash",
+    "external_id",
+    "source",
+    "title",
+    "company",
+    "url",
+    "description",
+    "location",
+    "remote_type",
+    "job_type",
+    "seniority",
+    "salary_min",
+    "salary_max",
+    "salary_currency",
+    "tags",
+    "skills",
+    "posted_at",
+    "scraped_at",
+    "needs_enrichment",
+    "us_only",
+    "country",
+    "language",
+    "board",
 ]
 
 _LIFECYCLE = {
-    "board": "TEXT", "first_run": "INTEGER", "last_seen_run": "INTEGER", "last_seen_at": "TEXT",
-    "gone_run": "INTEGER", "repost_count": "INTEGER DEFAULT 0", "closed_at": "TEXT", "checked_at": "TEXT",
+    "board": "TEXT",
+    "first_run": "INTEGER",
+    "last_seen_run": "INTEGER",
+    "last_seen_at": "TEXT",
+    "gone_run": "INTEGER",
+    "repost_count": "INTEGER DEFAULT 0",
+    "closed_at": "TEXT",
+    "checked_at": "TEXT",
 }
 
 
@@ -113,8 +138,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     if "language" not in existing:
         conn.execute("ALTER TABLE jobs ADD COLUMN language TEXT DEFAULT 'en'")
         log.info("migrated: added jobs.language")
-        _backfill(conn, "language", "title, description",
-                  lambda r: detect_language(r["title"] or "", r["description"] or ""))
+        _backfill(
+            conn, "language", "title, description", lambda r: detect_language(r["title"] or "", r["description"] or "")
+        )
     for col, decl in _LIFECYCLE.items():
         if col not in existing:
             conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {decl}")
@@ -133,9 +159,10 @@ def _backfill_skills(conn: sqlite3.Connection) -> None:
     rows = conn.execute("SELECT rowid, title, tags, description FROM jobs WHERE skills IS NULL").fetchall()
     if not rows:
         return
-    conn.executemany("UPDATE jobs SET skills = ? WHERE rowid = ?", [
-        (",".join(extract_skills(r[1] or "", skill_text((r[2] or "").split(",")), r[3] or "")), r[0]) for r in rows
-    ])
+    conn.executemany(
+        "UPDATE jobs SET skills = ? WHERE rowid = ?",
+        [(",".join(extract_skills(r[1] or "", skill_text((r[2] or "").split(",")), r[3] or "")), r[0]) for r in rows],
+    )
     log.info("migrated: detected skills on %d rows", len(rows))
 
 

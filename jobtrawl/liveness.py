@@ -8,7 +8,9 @@ import httpx
 
 log = logging.getLogger("liveness")
 
-_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+)
 _CLOSED_RE = re.compile(
     r"no longer (?:accepting applications|available|open|active)|position has been filled"
     r"|job (?:posting )?(?:is )?(?:not found|has expired|expired|closed)|this (?:job|posting|position) (?:has )?(?:closed|expired)"
@@ -35,7 +37,9 @@ def check_url(client: httpx.Client, url: str) -> bool | None:
 
 def check_many(rows: list[tuple[str, str]], proxy: str | None = None, workers: int = 8) -> list[tuple[str, bool]]:
     """rows = [(dedup_hash, url)] → [(dedup_hash, is_open)] for rows with a verdict."""
-    with (httpx.Client(timeout=20, follow_redirects=True, proxy=proxy, headers={"User-Agent": _UA}) as client,
-          ThreadPoolExecutor(max_workers=workers) as pool):
+    with (
+        httpx.Client(timeout=20, follow_redirects=True, proxy=proxy, headers={"User-Agent": _UA}) as client,
+        ThreadPoolExecutor(max_workers=workers) as pool,
+    ):
         verdicts = list(pool.map(lambda r: check_url(client, r[1]), rows))
     return [(h, v) for (h, _), v in zip(rows, verdicts) if v is not None]

@@ -93,6 +93,7 @@ class ATSCollector(BaseCollector):
 
 def verify(boards: list[Board], proxy: str | None = None) -> list[dict]:
     """Probe each board; status is ok, empty, or error with the reason."""
+
     def one(board: Board) -> dict:
         c = ATSCollector()
         c.proxy = proxy
@@ -101,8 +102,13 @@ def verify(boards: list[Board], proxy: str | None = None) -> list[dict]:
             n = len(c.list_board(board, cap=100))
             return {"platform": board.platform, "board": board.slug, "status": "ok" if n else "empty", "jobs": n}
         except Exception as exc:
-            return {"platform": board.platform, "board": board.slug, "status": "error",
-                    "jobs": 0, "error": _short_error(exc)}
+            return {
+                "platform": board.platform,
+                "board": board.slug,
+                "status": "error",
+                "jobs": 0,
+                "error": _short_error(exc),
+            }
         finally:
             if c._client is not None:
                 c._client.close()

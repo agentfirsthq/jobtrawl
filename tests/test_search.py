@@ -23,10 +23,13 @@ def test_words_match_whole_words_or_prefixes_only(store):
 
 
 def test_title_hit_outranks_a_newer_description_hit(store):
-    do_run(store, [
-        _job("Account Executive", "Our customers love python tooling.", posted_days_ago=1),
-        _job("Python Developer", "Backend work.", posted_days_ago=9),
-    ])
+    do_run(
+        store,
+        [
+            _job("Account Executive", "Our customers love python tooling.", posted_days_ago=1),
+            _job("Python Developer", "Backend work.", posted_days_ago=9),
+        ],
+    )
 
     assert _titles(store, "python") == ["Python Developer", "Account Executive"]
     assert _titles(store, "python", sort="new") == ["Account Executive", "Python Developer"]
@@ -62,7 +65,9 @@ def test_existing_database_gets_the_index_on_open(tmp_path):
     with Store(path) as store:
         do_run(store, [_job("Elixir Developer")])
     conn = sqlite3.connect(path)
-    conn.executescript("DROP TRIGGER jobs_fts_ai; DROP TRIGGER jobs_fts_ad; DROP TRIGGER jobs_fts_au; DROP TABLE jobs_fts;")
+    conn.executescript(
+        "DROP TRIGGER jobs_fts_ai; DROP TRIGGER jobs_fts_ad; DROP TRIGGER jobs_fts_au; DROP TABLE jobs_fts;"
+    )
     conn.close()
 
     with Store(path) as store:

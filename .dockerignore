@@ -11,3 +11,4 @@ tests
 web/node_modules
 web/dist
 jobtrawl/web_dist
+docs

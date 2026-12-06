@@ -2,12 +2,13 @@
 
 **Find remote developer jobs without opening thirty tabs.** jobtrawl collects postings from remote job boards, regional boards and company career pages, drops duplicates and noise, and keeps one SQLite table you can browse, filter, diff and subscribe to. See it running at [agenticjobs.dev](https://agenticjobs.dev).
 
-![Jobs list filtered to fully remote roles](docs/screenshots/jobs.png)
+![Jobs list filtered to fully remote roles](docs/screenshots/jobs.webp)
 
 - **28 sources** out of the box: remote boards (RemoteOK, Remotive, We Work Remotely, Himalayas, Working Nomads, Jobgether, Workable…), regional boards in Poland, Germany, Sweden and France, Hacker News "Who is hiring", Telegram channels, and LinkedIn / Indeed / Glassdoor through JobSpy.
 - **Company career pages** on 11 ATS platforms (Greenhouse, Lever, Ashby, Workable, Workday…). Import a list of remote-first companies in one command and follow every open role they post.
 - **One row per job.** A listing cross-posted to five boards is stored once.
 - **Only what matters.** Non-developer roles, stale postings and languages you don't read are dropped before anything is fetched in full.
+- **Skills, not categories.** Every job gets the technologies it names (Python, Kubernetes, React…) detected from its title, tags and description, so you can filter by stack (`skill=` in the JSON API and MCP).
 - **Know what changed.** Every run records what is new, what disappeared and what was closed or reposted, and flags likely ghost jobs.
 - **Read it anywhere:** web UI, CLI, RSS, JSON API, MCP server for AI agents, or Python.
 
@@ -100,7 +101,7 @@ ats_files: [config/ats_boards.yaml]   # company boards from `jobtrawl ats import
 | Big boards | LinkedIn, Indeed, Glassdoor, Google Jobs through [JobSpy](https://github.com/speedyapply/JobSpy) (optional) |
 | Company career pages | Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, Teamtailor, Breezy, Rippling, SmartRecruiters, Workday |
 
-Endpoints, auth and quirks of each one are in [SOURCES.md](SOURCES.md).
+Endpoints, auth and quirks of each one are in [docs/sources.md](docs/sources.md).
 
 ## Follow companies directly
 
@@ -151,7 +152,7 @@ Don't know the slug? `jobtrawl ats find "Hugging Face"` tries every platform. `j
 
 | Job page | Source health |
 |---|---|
-| ![Job page with salary, dates and description](docs/screenshots/job.png) | ![Latest run: new and gone jobs, then status per source](docs/screenshots/health.png) |
+| ![Job page with salary, dates and description](docs/screenshots/job.webp) | ![Latest run: new and gone jobs, then status per source](docs/screenshots/health.webp) |
 
 The job page shows salary, when the posting was first and last seen, and its ghost signals. The health page shows how many jobs each source returned over the last runs, the last error, and what changed in the latest run.
 
@@ -278,8 +279,11 @@ If `collect()` raises, the error is recorded for `jobtrawl health` and the run g
 ```bash
 pip install -e ".[dev]"
 pytest
-cd web && npm install && npm run dev   # UI on :5173, proxies /api to jobtrawl serve on :8787
+ruff check . && ruff format --check .
+cd web && npm ci && npm run dev        # UI on :5173, proxies /api to jobtrawl serve on :8787
 ```
+
+`npm run mock` in `web/` serves fixture data on :8787, so the UI runs without a database. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

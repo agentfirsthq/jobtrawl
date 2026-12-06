@@ -117,7 +117,7 @@ def _extract_items(html: str) -> list[dict]:
                 break
         j += 1
     try:
-        data = json.loads(html[start:j + 1])
+        data = json.loads(html[start : j + 1])
     except json.JSONDecodeError:
         return []
     return (data.get("searchResults") or {}).get("items") or []

@@ -70,9 +70,7 @@ class BaseCollector:
     @retry(
         stop=stop_after_attempt(4),
         wait=wait_exponential(multiplier=1, min=2, max=15),
-        retry=retry_if_exception_type(
-            (httpx.TimeoutException, httpx.ConnectError, httpx.ReadError, _RateLimited)
-        ),
+        retry=retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError, httpx.ReadError, _RateLimited)),
         reraise=True,
     )
     def fetch(self, url: str, method: str = "GET", **kwargs) -> httpx.Response:
@@ -115,8 +113,7 @@ class BaseCollector:
                 self._client.close()
                 self._client = None
         if len(jobs) > cap:
-            log.info("%s: detail cap %d hit, %d rows stored without description",
-                     self.name, cap, len(jobs) - cap)
+            log.info("%s: detail cap %d hit, %d rows stored without description", self.name, cap, len(jobs) - cap)
         return done
 
     @staticmethod

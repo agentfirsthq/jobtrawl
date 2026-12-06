@@ -5,18 +5,18 @@ import re
 # Hard non-English signals in job titles. These job-board gender-notation
 # suffixes are extremely strong markers and short titles hit them constantly.
 _NON_EN_MARKERS = [
-    (re.compile(r"\(?\bF/H\b\)?|\(?\bH/F\b\)?", re.IGNORECASE), "fr"),          # French
+    (re.compile(r"\(?\bF/H\b\)?|\(?\bH/F\b\)?", re.IGNORECASE), "fr"),  # French
     (re.compile(r"\(?\bM/W/[DX]\b\)?|\(?\b[WM]/M/D\b\)?|\(?\bW/M\b\)?", re.IGNORECASE), "de"),  # German
-    (re.compile(r"\(?\bK/M\b\)?|\(?\bM/K\b\)?", re.IGNORECASE), "pl"),          # Polish
-    (re.compile(r"\(?\bH/M\b\)?|\(?\bM/H\b\)?(?!\w)", re.IGNORECASE), "es"),    # Spanish
+    (re.compile(r"\(?\bK/M\b\)?|\(?\bM/K\b\)?", re.IGNORECASE), "pl"),  # Polish
+    (re.compile(r"\(?\bH/M\b\)?|\(?\bM/H\b\)?(?!\w)", re.IGNORECASE), "es"),  # Spanish
 ]
 # Diacritics that almost never appear in English postings.
 _NON_EN_DIACRITICS = re.compile(
     "["
-    "éèêëàâäçíìîïóòôöúùûüÿñœÉÈÊËÀÂÄÇÍÌÎÏÓÒÔÖÚÙÛÜŸÑŒ"   # FR/ES/IT/PT
-    "äöüßÄÖÜẞ"                                          # DE
-    "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"                                # PL
-    "åøæÅØÆ"                                            # Scandinavian
+    "éèêëàâäçíìîïóòôöúùûüÿñœÉÈÊËÀÂÄÇÍÌÎÏÓÒÔÖÚÙÛÜŸÑŒ"  # FR/ES/IT/PT
+    "äöüßÄÖÜẞ"  # DE
+    "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"  # PL
+    "åøæÅØÆ"  # Scandinavian
     "]"
 )
 
@@ -46,6 +46,7 @@ def detect_language(title: str, description: str, min_confidence: float = 0.5) -
 
     try:
         from langdetect import DetectorFactory, detect_langs
+
         DetectorFactory.seed = 0
         guesses = detect_langs(combined)
     except Exception:

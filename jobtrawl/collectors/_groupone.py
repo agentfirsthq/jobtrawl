@@ -23,9 +23,9 @@ _WORKPLACE = {
 
 
 class GroupOneCollector(BaseCollector):
-    host = ""            # e.g. "justjoin.it"
-    url_prefix = ""      # public offer URL prefix, slug appended
-    limit_key = ""       # config.limits key for the per-run cap
+    host = ""  # e.g. "justjoin.it"
+    url_prefix = ""  # public offer URL prefix, slug appended
+    limit_key = ""  # config.limits key for the per-run cap
     rate_limit_seconds = 0.5
     supports_details = True
 
@@ -96,7 +96,8 @@ class GroupOneCollector(BaseCollector):
         if not slug:
             return False
         d = self.fetch(
-            f"https://{self.host}/api/candidate-api/offers/{slug}", headers=self._headers(),
+            f"https://{self.host}/api/candidate-api/offers/{slug}",
+            headers=self._headers(),
         ).json()
         body = html_to_text(d.get("body") or "")
         if not body:

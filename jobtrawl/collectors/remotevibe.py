@@ -86,7 +86,8 @@ class RemoteVibeCollector(BaseCollector):
         if self._id_index is None:
             self._id_index = {
                 self.make_external_id(self.name, str(it.get("id", ""))): str(it["id"])
-                for it in self._list(500) if it.get("id")
+                for it in self._list(500)
+                if it.get("id")
             }
             log.info("%s: indexed %d board ids for detail lookup", self.name, len(self._id_index))
         return self._id_index.get(job.external_id)

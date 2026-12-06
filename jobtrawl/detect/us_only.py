@@ -6,7 +6,8 @@ from jobtrawl.detect.country import detect_country
 from jobtrawl.detect.region import detect_region_restriction
 
 _US_ONLY_PATTERNS = [
-    re.compile(p, re.IGNORECASE) for p in (
+    re.compile(p, re.IGNORECASE)
+    for p in (
         r"\bus[\s-]?only\b",
         r"\busa[\s-]?only\b",
         r"\bu\.s\.[\s-]?only\b",
@@ -24,7 +25,8 @@ _US_ONLY_PATTERNS = [
 _GLOBAL_SHORT = re.compile(r"\b(?:worldwide|global(?:ly)?|anywhere|remote\s*\(\s*world)", re.IGNORECASE)
 # Strong global statements count anywhere.
 _GLOBAL_STRONG = re.compile(
-    r"\b(?:anywhere in the world|work from anywhere|from any country|in any country|any time ?zone)\b", re.IGNORECASE,
+    r"\b(?:anywhere in the world|work from anywhere|from any country|in any country|any time ?zone)\b",
+    re.IGNORECASE,
 )
 
 
