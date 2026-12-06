@@ -13,7 +13,7 @@ LONG_OPEN_DAYS = 45
 
 _LIST_COLS = (
     "dedup_hash, title, company, url, source, location, country, remote_type, "
-    "salary_min, salary_max, salary_currency, tags, posted_at, scraped_at, last_seen_at, "
+    "salary_min, salary_max, salary_currency, tags, skills, posted_at, scraped_at, last_seen_at, "
     "closed_at, score, score_reason, repost_count, first_run"
 )
 _SORTS = {
@@ -88,6 +88,7 @@ def job_dict(row, latest_run_id: int | None, with_description: bool = False) -> 
         "salary_max": row["salary_max"],
         "salary_currency": row["salary_currency"],
         "tags": [t for t in (row["tags"] or "").split(",") if t],
+        "skills": [s for s in (row["skills"] or "").split(",") if s],
         "posted_at": row["posted_at"],
         "first_seen_at": row["scraped_at"],
         "last_seen_at": row["last_seen_at"],

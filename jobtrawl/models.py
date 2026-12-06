@@ -15,7 +15,9 @@ from jobtrawl.detect import (
     detect_language,
     detect_remote,
     detect_us_only,
+    extract_skills,
     is_dev_role,
+    skill_text,
 )
 
 __all__ = [
@@ -163,6 +165,7 @@ class NormalizedJob:
             "salary_currency": self.salary_currency,
             "board": self.raw.get("board"),
             "tags": ",".join(str(t) for t in self.tags),
+            "skills": ",".join(extract_skills(self.title, skill_text(self.tags), self.description)),
             "posted_at": self.posted_at.isoformat() if self.posted_at else None,
             "scraped_at": self.scraped_at.isoformat(),
             "needs_enrichment": self.needs_enrichment,

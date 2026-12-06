@@ -3,6 +3,7 @@
 import logging
 import sqlite3
 
+from jobtrawl.detect.skills import extract_skills, skill_text
 from jobtrawl.models import detect_country, detect_language
 
 log = logging.getLogger("store.schema")
@@ -26,6 +27,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     salary_currency TEXT,
     visa_friendly   INTEGER,
     tags            TEXT,
+    -- Comma-joined detect.skills vocabulary hits; tags stay as the board sent them.
+    skills          TEXT,
     posted_at       TEXT,
     scraped_at      TEXT,
     needs_enrichment INTEGER DEFAULT 0,
@@ -82,7 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_jobs_sort ON jobs(score, posted_at, scraped_at);
 COLUMNS = [
     "dedup_hash", "external_id", "source", "title", "company", "url",
     "description", "location", "remote_type", "job_type", "seniority",
-    "salary_min", "salary_max", "salary_currency", "tags", "posted_at", "scraped_at",
+    "salary_min", "salary_max", "salary_currency", "tags", "skills", "posted_at", "scraped_at",
     "needs_enrichment", "us_only", "country", "language", "board",
 ]
 
@@ -117,7 +120,23 @@ def migrate(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {decl}")
     for col in ("us_only", "score", "country", "language", "scored_at", "last_seen_run", "first_run", "gone_run"):
         conn.execute(f"CREATE INDEX IF NOT EXISTS idx_jobs_{col} ON jobs({col})")
+    if "skills" not in existing:
+        conn.execute("ALTER TABLE jobs ADD COLUMN skills TEXT")
+        log.info("migrated: added jobs.skills")
+    _backfill_skills(conn)
     _ensure_fts(conn)
+
+
+def _backfill_skills(conn: sqlite3.Connection) -> None:
+    """Fill skills on rows that have none yet (NULL; a row with no hits holds '').
+    note: vocabulary changes do not reach old rows; to redo them, set skills = NULL."""
+    rows = conn.execute("SELECT rowid, title, tags, description FROM jobs WHERE skills IS NULL").fetchall()
+    if not rows:
+        return
+    conn.executemany("UPDATE jobs SET skills = ? WHERE rowid = ?", [
+        (",".join(extract_skills(r[1] or "", skill_text((r[2] or "").split(",")), r[3] or "")), r[0]) for r in rows
+    ])
+    log.info("migrated: detected skills on %d rows", len(rows))
 
 
 # External-content FTS5 index over jobs; triggers keep it in step with the table.
