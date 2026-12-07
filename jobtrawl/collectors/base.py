@@ -1,9 +1,7 @@
 """Base collector: rate-limited fetch, retry, and per-source error isolation."""
 
 import hashlib
-import html
 import logging
-import re
 import time
 
 import httpx
@@ -15,21 +13,16 @@ from tenacity import (
 )
 
 from jobtrawl.models import NormalizedJob
+from jobtrawl.textfmt import format_description
 
 log = logging.getLogger("collector")
 
 _UA = "Mozilla/5.0 (compatible; JobSearchBot/0.1; +local)"
-_TAG_RE = re.compile(r"<[^>]+>")
-_BLOCK_RE = re.compile(r"</?(?:p|div|br|li|ul|ol|h[1-6]|tr|table|section|article)\b[^>]*>", re.IGNORECASE)
 
 
 def html_to_text(raw: str) -> str:
-    """Flatten board HTML to readable plain text, keeping paragraph breaks."""
-    if not raw:
-        return ""
-    text = html.unescape(_TAG_RE.sub(" ", _BLOCK_RE.sub("\n", raw)))
-    text = re.sub(r"[ \t\xa0]+", " ", text)
-    return re.sub(r"\s*\n\s*(?:\n\s*)*", "\n", text).strip()
+    """Board HTML to light Markdown (headings, bullets, paragraphs)."""
+    return format_description(raw)
 
 
 class _RateLimited(Exception):

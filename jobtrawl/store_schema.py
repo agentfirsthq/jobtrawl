@@ -5,6 +5,7 @@ import sqlite3
 
 from jobtrawl.detect.skills import extract_skills, skill_text
 from jobtrawl.models import detect_country, detect_language
+from jobtrawl.textfmt import format_description
 
 log = logging.getLogger("store.schema")
 _BATCH_SIZE = 500
@@ -151,6 +152,7 @@ def migrate(conn: sqlite3.Connection) -> None:
         log.info("migrated: added jobs.skills")
     _backfill_skills(conn)
     _ensure_fts(conn)
+    _reformat_descriptions(conn)
 
 
 def _backfill_skills(conn: sqlite3.Connection) -> None:
@@ -164,6 +166,21 @@ def _backfill_skills(conn: sqlite3.Connection) -> None:
         [(",".join(extract_skills(r[1] or "", skill_text((r[2] or "").split(",")), r[3] or "")), r[0]) for r in rows],
     )
     log.info("migrated: detected skills on %d rows", len(rows))
+
+
+# Bump when format_description changes so stored rows are rewritten once.
+_DESCRIPTION_FORMAT = 1
+
+
+def _reformat_descriptions(conn: sqlite3.Connection) -> None:
+    """Rewrite stored descriptions with the current formatter, once per format version."""
+    if conn.execute("PRAGMA user_version").fetchone()[0] >= _DESCRIPTION_FORMAT:
+        return
+    rows = conn.execute("SELECT rowid, description FROM jobs WHERE description != ''").fetchall()
+    updates = [(new, r[0]) for r in rows if (new := format_description(r[1])) != r[1]]
+    conn.executemany("UPDATE jobs SET description = ? WHERE rowid = ?", updates)
+    conn.execute(f"PRAGMA user_version = {_DESCRIPTION_FORMAT}")
+    log.info("migrated: reformatted %d descriptions", len(updates))
 
 
 # External-content FTS5 index over jobs; triggers keep it in step with the table.

@@ -115,6 +115,7 @@ class HirifyCollector(BaseCollector):
         company = (d.get("company_title") or "").strip()
         # description: detail returns HTML in `text` (sometimes `clear_text` for plain)
         desc = (d.get("text") or d.get("clear_text") or d.get("seo_description") or "").strip()
+        desc = desc.replace("%hirify_global%", "The company")
 
         return NormalizedJob(
             external_id=self.make_external_id(self.name, str(vid)),

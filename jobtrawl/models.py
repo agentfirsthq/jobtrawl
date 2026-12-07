@@ -19,6 +19,7 @@ from jobtrawl.detect import (
     is_dev_role,
     skill_text,
 )
+from jobtrawl.textfmt import format_description
 
 __all__ = [
     "NormalizedJob",
@@ -157,7 +158,7 @@ class NormalizedJob:
             "title": self.title,
             "company": self.company,
             "url": self.url,
-            "description": self.description,
+            "description": format_description(self.description),
             "location": self.location,
             "remote_type": self.remote_type.value,
             "job_type": _to_text(self.job_type),
