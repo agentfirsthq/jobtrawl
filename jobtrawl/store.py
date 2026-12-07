@@ -47,8 +47,11 @@ class Store:
         self.close()
 
     def delete_stale(self, max_age_days: int) -> int:
+        # ATS rows age from when they closed or were last listed, not from posting:
+        # the age filter keeps long-open ATS postings, so pruning must too.
         cur = self.conn.execute(
-            "DELETE FROM jobs WHERE COALESCE(posted_at, scraped_at) < datetime('now', ?)",
+            "DELETE FROM jobs WHERE CASE WHEN source LIKE 'ats:%' THEN COALESCE(closed_at, last_seen_at, scraped_at) "
+            "ELSE COALESCE(posted_at, scraped_at) END < datetime('now', ?)",
             (f"-{int(max_age_days)} days",),
         )
         self.conn.execute("DELETE FROM rejected WHERE seen_at < datetime('now', ?)", (f"-{int(max_age_days)} days",))
@@ -74,19 +77,43 @@ class Store:
     def existing_hashes(self, hashes: Iterable[str]) -> set[str]:
         """Subset of `hashes` already stored or already rejected — lets the
         pipeline spend detail fetches only on rows it is about to insert."""
+        return self._select_hashes(
+            "SELECT dedup_hash FROM jobs WHERE dedup_hash IN ({marks}) "
+            "UNION SELECT dedup_hash FROM rejected WHERE dedup_hash IN ({marks})",
+            hashes,
+            copies=2,
+        )
+
+    def without_description(self, hashes: Iterable[str]) -> set[str]:
+        """Subset of `hashes` stored with an empty description: rows whose detail
+        fetch was skipped by the per-run cap or a rate limit, to retry later."""
+        return self._select_hashes(
+            "SELECT dedup_hash FROM jobs WHERE dedup_hash IN ({marks}) AND COALESCE(description, '') = ''",
+            hashes,
+        )
+
+    def fill_details(self, jobs: Iterable[NormalizedJob]) -> int:
+        """Write fetched details onto stored rows that still lack a description."""
+        rows = [job.to_row() for job in jobs if job.description]
+        if not rows:
+            return 0
+        cur = self.conn.executemany(
+            "UPDATE jobs SET description = :description, "
+            "remote_type = CASE WHEN remote_type = 'unknown' THEN :remote_type ELSE remote_type END, "
+            "posted_at = COALESCE(posted_at, :posted_at) "
+            "WHERE dedup_hash = :dedup_hash AND COALESCE(description, '') = ''",
+            rows,
+        )
+        self.conn.commit()
+        return cur.rowcount
+
+    def _select_hashes(self, sql: str, hashes: Iterable[str], copies: int = 1) -> set[str]:
         wanted = list(set(hashes))
         found: set[str] = set()
         for i in range(0, len(wanted), _BATCH_SIZE):
             chunk = wanted[i : i + _BATCH_SIZE]
             marks = ", ".join("?" * len(chunk))
-            found.update(
-                r[0]
-                for r in self.conn.execute(
-                    f"SELECT dedup_hash FROM jobs WHERE dedup_hash IN ({marks}) "
-                    f"UNION SELECT dedup_hash FROM rejected WHERE dedup_hash IN ({marks})",
-                    chunk + chunk,
-                )
-            )
+            found.update(r[0] for r in self.conn.execute(sql.format(marks=marks), chunk * copies))
         return found
 
     def remember_rejected(self, hashes: Iterable[str], reason: str) -> None:

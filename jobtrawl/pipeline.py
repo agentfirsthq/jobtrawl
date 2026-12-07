@@ -176,7 +176,10 @@ def _cheap_filters(
     max_age = filter_cfg.get("max_age_days", 30)
     if max_age:
         cutoff = datetime.now(UTC) - timedelta(days=int(max_age))
-        jobs = _drop(jobs, lambda j: _fresh(j.posted_at, cutoff), f"Age filter (>{max_age}d)")
+        # ATS boards list only open postings, so a long-open role is still hiring.
+        jobs = _drop(
+            jobs, lambda j: j.source.startswith("ats:") or _fresh(j.posted_at, cutoff), f"Age filter (>{max_age}d)"
+        )
         if stale := store.delete_stale(max_age):
             log.info("Age filter (>%dd): pruned %d stale rows from DB", max_age, stale)
     if langs:
@@ -220,7 +223,13 @@ def run(config: dict, store: Store) -> RunResult:
     known = store.existing_hashes(j.dedup_hash for j in unique)
     fresh = [j for j in unique if j.dedup_hash not in known]
     log.info("New to DB: %d of %d", len(fresh), len(unique))
-    fetch_details(collectors, fresh, config)
+    # Stored rows still missing a description get the detail budget left after
+    # new rows (fetch_details keeps order within a source), so gaps close over runs.
+    missing = store.without_description(j.dedup_hash for j in unique if j.dedup_hash in known)
+    backfill = [j for j in unique if j.dedup_hash in missing]
+    fetch_details(collectors, fresh + backfill, config)
+    if backfill and (filled := store.fill_details(backfill)):
+        log.info("Filled descriptions on %d stored rows", filled)
     for j in fresh:
         j._compute_detectors()
     if langs:

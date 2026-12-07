@@ -91,3 +91,29 @@ def test_dedup_hash_ignores_case_and_source():
     a = make_job("Senior Engineer", source="remoteok")
     b = make_job("senior engineer", source="hn")
     assert a.dedup_hash == b.dedup_hash
+
+
+def test_stored_row_without_description_is_filled_once(store):
+    do_run(store, [make_job("a"), make_job("b")])
+    a, b = make_job("a"), make_job("b")
+    assert store.without_description([a.dedup_hash, b.dedup_hash]) == {a.dedup_hash, b.dedup_hash}
+
+    a.description = "Full text"
+    assert store.fill_details([a, b]) == 1
+    assert _row(store, "a")["description"] == "Full text"
+    assert store.without_description([a.dedup_hash, b.dedup_hash]) == {b.dedup_hash}
+
+    a.description = "Other text"
+    assert store.fill_details([a]) == 0
+
+
+def test_open_ats_posting_survives_pruning_until_closed(store):
+    ats = {"source": "ats:greenhouse", "board": "acme"}
+    do_run(store, [make_job("ats-old", posted_days_ago=90, **ats), make_job("board-old", posted_days_ago=90)])
+    store.delete_stale(30)
+    assert _row(store, "ats-old") is not None
+    assert _row(store, "board-old") is None
+
+    store.conn.execute("UPDATE jobs SET closed_at = datetime('now', '-40 days') WHERE title = 'ats-old'")
+    store.delete_stale(30)
+    assert _row(store, "ats-old") is None
