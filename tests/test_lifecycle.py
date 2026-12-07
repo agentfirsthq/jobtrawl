@@ -51,12 +51,19 @@ def test_posted_date_jumping_forward_is_a_repost(store):
 
 
 def test_ghost_signals_and_hide_ghost_filter(store):
-    do_run(store, [make_job("old", posted_days_ago=60), make_job("paid", posted_days_ago=1, salary=90000)])
+    do_run(
+        store,
+        [
+            make_job("old", posted_days_ago=60),
+            make_job("paid", posted_days_ago=1, salary=90000),
+            make_job("unpaid", posted_days_ago=1),
+        ],
+    )
     _, jobs = query.search_jobs(store.conn)
     signals = {j["title"]: j["ghost"] for j in jobs}
-    assert signals == {"old": ["long_open", "no_salary"], "paid": []}
+    assert signals == {"old": ["long_open"], "paid": [], "unpaid": []}
     total, _ = query.search_jobs(store.conn, hide_ghost=True)
-    assert total == 1
+    assert total == 2
 
 
 def test_diff_lists_new_and_gone(store):

@@ -232,7 +232,6 @@ Some postings stay up long after the role is filled, or get reposted to look fre
 | `closed` | the company's ATS board or `check-live` says it is closed |
 | `reposted` | it came back after closing, or its posted date jumped forward a week or more |
 | `long_open` | still listed 45+ days after it was posted |
-| `no_salary` | no salary given |
 
 A posting missing from an ATS board that answered is **closed**, because ATS boards list every open job. A posting missing from a job board is only **gone**: it may have scrolled out of the board's result window. A source that failed marks nothing.
 

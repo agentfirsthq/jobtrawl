@@ -66,8 +66,6 @@ def ghost_signals(row) -> list[str]:
     last = _dt(row["last_seen_at"]) or _dt(row["scraped_at"])
     if posted and last and (last - posted).days >= LONG_OPEN_DAYS:
         out.append("long_open")
-    if row["salary_min"] is None and row["salary_max"] is None:
-        out.append("no_salary")
     return out
 
 
