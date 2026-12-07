@@ -69,6 +69,9 @@ class StepStoneCollector(BaseCollector):
                         break
                     items = _extract_items(html)
                     if not items:
+                        if "Challenge Validation" in html and not jobs:
+                            # Bot wall: report it in source health instead of a silent 0.
+                            raise RuntimeError("blocked by a bot challenge page; set a proxy to retry")
                         break
                     for it in items:
                         jobs.append(self._parse(it))

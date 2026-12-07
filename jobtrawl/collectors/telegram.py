@@ -34,11 +34,9 @@ class TelegramCollector(BaseCollector):
         if not path_str:
             return []
         path = Path(path_str).resolve()
-        try:
-            text = path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            log.warning("telegram: channels file not found: %s", path)
-            return []
+        # Raised, not logged: run() records it as the source error, so a wrong
+        # path shows up in run history instead of as a silent zero.
+        text = path.read_text(encoding="utf-8")
 
         channels = list(_iter_channels(text))
         if not channels:
