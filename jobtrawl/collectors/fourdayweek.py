@@ -5,10 +5,9 @@ office or remote-allowed country. Salaries come in cents with a period.
 """
 
 from jobtrawl.collectors.base import BaseCollector
-from jobtrawl.models import NormalizedJob, RemoteType, parse_date
+from jobtrawl.models import PERIODS_PER_YEAR, NormalizedJob, RemoteType, parse_date
 
 API = "https://4dayweek.io/api/v2/jobs"
-_PERIODS_PER_YEAR = {"year": 1, "month": 12, "week": 52, "day": 260, "hour": 2080}
 
 
 class FourDayWeekCollector(BaseCollector):
@@ -56,7 +55,7 @@ class FourDayWeekCollector(BaseCollector):
 
 
 def _yearly(item: dict) -> tuple[int | None, int | None]:
-    factor = _PERIODS_PER_YEAR.get(item.get("salary_period") or "")
+    factor = PERIODS_PER_YEAR.get(item.get("salary_period") or "")
     if not factor:
         return None, None
     lo, hi = item.get("salary_min"), item.get("salary_max")

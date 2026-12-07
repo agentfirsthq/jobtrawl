@@ -1,9 +1,12 @@
 """Himalayas collector — public JSON API, no auth. Remote-only board."""
 
+from urllib.parse import quote
+
 from jobtrawl.collectors.base import BaseCollector
 from jobtrawl.models import NormalizedJob, RemoteType, parse_date
 
-API = "https://himalayas.app/jobs/api?limit={limit}&offset=0"
+# The feed is newest first and serves at most 20 jobs a request whatever `limit` says.
+API = "https://himalayas.app/jobs/api?limit=20"
 
 
 class HimalayasCollector(BaseCollector):
@@ -11,8 +14,16 @@ class HimalayasCollector(BaseCollector):
 
     def collect(self, config: dict) -> list[NormalizedJob]:
         limit = config.get("limits", {}).get("himalayas_max", 100)
-        data = self.fetch(API.format(limit=limit)).json()
-        items = data.get("jobs", []) if isinstance(data, dict) else []
+        items: list[dict] = []
+        cursor = ""
+        while len(items) < limit:
+            data = self.fetch(API + (f"&cursor={quote(cursor)}" if cursor else "")).json()
+            page = data.get("jobs", []) if isinstance(data, dict) else []
+            items += page
+            cursor = data.get("nextCursor") if isinstance(data, dict) else ""
+            if not page or not cursor:
+                break
+        items = items[:limit]
 
         jobs: list[NormalizedJob] = []
         for item in items:

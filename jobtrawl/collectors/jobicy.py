@@ -1,18 +1,28 @@
 """Jobicy collector — public JSON API, no auth. Remote-only board."""
 
+from urllib.parse import quote
+
 from jobtrawl.collectors.base import BaseCollector
 from jobtrawl.models import NormalizedJob, RemoteType, parse_date
 
-API = "https://jobicy.com/api/v2/remote-jobs?count={count}"
+API = "https://jobicy.com/api/v2/remote-jobs?count=100&industry=dev"
 
 
 class JobicyCollector(BaseCollector):
     name = "jobicy"
 
     def collect(self, config: dict) -> list[NormalizedJob]:
-        count = min(config.get("limits", {}).get("jobicy_max", 50), 50)
-        data = self.fetch(API.format(count=count)).json()
-        items = data.get("jobs", []) if isinstance(data, dict) else []
+        limit = config.get("limits", {}).get("jobicy_max", 50)
+        items: list[dict] = []
+        cursor = ""
+        while len(items) < limit:
+            data = self.fetch(API + (f"&cursor={quote(cursor)}" if cursor else "")).json()
+            page = data.get("jobs", []) if isinstance(data, dict) else []
+            items += page
+            cursor = data.get("nextCursor") if isinstance(data, dict) and data.get("hasMore") else ""
+            if not page or not cursor:
+                break
+        items = items[:limit]
 
         jobs: list[NormalizedJob] = []
         for item in items:

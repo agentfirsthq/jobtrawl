@@ -10,8 +10,13 @@ class ArbeitnowCollector(BaseCollector):
     name = "arbeitnow"
 
     def collect(self, config: dict) -> list[NormalizedJob]:
-        data = self.fetch(API).json()
-        items = data.get("data", []) if isinstance(data, dict) else []
+        pages = config.get("limits", {}).get("arbeitnow_pages", 3)
+        items: list[dict] = []
+        for page in range(1, pages + 1):
+            data = self.fetch(f"{API}?page={page}").json()
+            items += data.get("data", []) if isinstance(data, dict) else []
+            if not isinstance(data, dict) or not (data.get("links") or {}).get("next"):
+                break
 
         jobs: list[NormalizedJob] = []
         for item in items:

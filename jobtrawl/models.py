@@ -37,6 +37,10 @@ _URL_SCHEME_RE = re.compile(r"^https?://", re.IGNORECASE)
 _SAFE_URL_RE = re.compile(r"^https?://[a-zA-Z0-9][-a-zA-Z0-9.]*", re.IGNORECASE)
 
 
+# Multipliers that turn a salary per period into a yearly figure.
+PERIODS_PER_YEAR = {"year": 1, "month": 12, "week": 52, "day": 260, "hour": 2080}
+
+
 class RemoteType(str, Enum):
     FULLY_REMOTE = "fully_remote"
     HYBRID = "hybrid"

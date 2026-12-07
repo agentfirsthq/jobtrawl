@@ -10,8 +10,8 @@ The list omits the offer text, so fetch_detail() reads GET .../offers/<slug>
 (plain GET, no CSRF needed) and joins its `textSections`. The list does carry
 `aboutProject` (short project blurb) and `language`, which we keep.
 
-Salary on theprotocol.it is PLN/month, like nofluffjobs — we leave salary_min/max
-unset (currency awareness is Phase 1).
+List items carry `salary` as {from?, to, currency: "zł", timeUnit}; it is stored
+as a yearly figure in PLN, the convention other collectors follow.
 """
 
 import logging
@@ -19,7 +19,7 @@ import logging
 import httpx
 
 from jobtrawl.collectors.base import BaseCollector
-from jobtrawl.models import NormalizedJob, RemoteType, parse_date
+from jobtrawl.models import PERIODS_PER_YEAR, NormalizedJob, RemoteType, parse_date
 
 log = logging.getLogger("collector")
 
@@ -50,6 +50,37 @@ _REMOTE = {
     "office": RemoteType.ONSITE,
     "onsite": RemoteType.ONSITE,
 }
+
+# timeUnit.longForm, in English or Polish depending on the offer.
+_PERIODS = {
+    "yearly": "year",
+    "rocznie": "year",
+    "monthly": "month",
+    "miesięcznie": "month",
+    "weekly": "week",
+    "tygodniowo": "week",
+    "daily": "day",
+    "dziennie": "day",
+    "hourly": "hour",
+    "godzinowo": "hour",
+}
+_CURRENCIES = {"zł": "PLN", "€": "EUR", "$": "USD"}
+
+
+def _salary(value) -> tuple[int | None, int | None, str | None]:
+    if not isinstance(value, dict):
+        return None, None, None
+    unit = str((value.get("timeUnit") or {}).get("longForm") or "").lower()
+    factor = PERIODS_PER_YEAR.get(_PERIODS.get(unit, ""))
+    lo, hi = value.get("from"), value.get("to")
+    if not factor or not (lo or hi):
+        return None, None, None
+    currency = str(value.get("currency") or "")
+    return (
+        round(lo * factor) if lo else None,
+        round(hi * factor) if hi else None,
+        _CURRENCIES.get(currency, currency.upper() or None),
+    )
 
 
 def _text(value) -> str:
@@ -117,6 +148,7 @@ class TheProtocolCollector(BaseCollector):
         levels = ", ".join(p.get("value", "") for p in (it.get("positionLevels") or []) if isinstance(p, dict))
         contracts = ", ".join(c.get("value", "") for c in (it.get("typesOfContracts") or []) if isinstance(c, dict))
 
+        salary_min, salary_max, salary_currency = _salary(it.get("salary"))
         slug = it.get("offerUrlName", "")
         url = f"{ORIGIN}/praca/{slug}" if slug else ORIGIN
 
@@ -133,6 +165,9 @@ class TheProtocolCollector(BaseCollector):
             seniority=levels or "unknown",
             tags=list(it.get("technologies") or []),
             posted_at=parse_date(it.get("publicationDateUtc")),
+            salary_min=salary_min,
+            salary_max=salary_max,
+            salary_currency=salary_currency,
             language_hint=str(it.get("language") or ""),
             raw={"id": it.get("id"), "slug": slug},
         )
