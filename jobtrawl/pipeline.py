@@ -176,10 +176,7 @@ def _cheap_filters(
     max_age = filter_cfg.get("max_age_days", 30)
     if max_age:
         cutoff = datetime.now(UTC) - timedelta(days=int(max_age))
-        # ATS boards list only open postings, so a long-open role is still hiring.
-        jobs = _drop(
-            jobs, lambda j: j.source.startswith("ats:") or _fresh(j.posted_at, cutoff), f"Age filter (>{max_age}d)"
-        )
+        jobs = _drop(jobs, lambda j: _fresh(j.posted_at, cutoff), f"Age filter (>{max_age}d)")
         if stale := store.delete_stale(max_age):
             log.info("Age filter (>%dd): pruned %d stale rows from DB", max_age, stale)
     if langs:

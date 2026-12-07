@@ -47,11 +47,8 @@ class Store:
         self.close()
 
     def delete_stale(self, max_age_days: int) -> int:
-        # ATS rows age from when they closed or were last listed, not from posting:
-        # the age filter keeps long-open ATS postings, so pruning must too.
         cur = self.conn.execute(
-            "DELETE FROM jobs WHERE CASE WHEN source LIKE 'ats:%' THEN COALESCE(closed_at, last_seen_at, scraped_at) "
-            "ELSE COALESCE(posted_at, scraped_at) END < datetime('now', ?)",
+            "DELETE FROM jobs WHERE COALESCE(posted_at, scraped_at) < datetime('now', ?)",
             (f"-{int(max_age_days)} days",),
         )
         self.conn.execute("DELETE FROM rejected WHERE seen_at < datetime('now', ?)", (f"-{int(max_age_days)} days",))

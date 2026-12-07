@@ -105,15 +105,3 @@ def test_stored_row_without_description_is_filled_once(store):
 
     a.description = "Other text"
     assert store.fill_details([a]) == 0
-
-
-def test_open_ats_posting_survives_pruning_until_closed(store):
-    ats = {"source": "ats:greenhouse", "board": "acme"}
-    do_run(store, [make_job("ats-old", posted_days_ago=90, **ats), make_job("board-old", posted_days_ago=90)])
-    store.delete_stale(30)
-    assert _row(store, "ats-old") is not None
-    assert _row(store, "board-old") is None
-
-    store.conn.execute("UPDATE jobs SET closed_at = datetime('now', '-40 days') WHERE title = 'ats-old'")
-    store.delete_stale(30)
-    assert _row(store, "ats-old") is None

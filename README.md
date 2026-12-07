@@ -74,7 +74,7 @@ remote:
 
 filter:
   dev_only: true                  # drop designers, sales, HR, recruiters…
-  max_age_days: 30                # drop older postings and prune them from the database (ATS boards: open postings are kept)
+  max_age_days: 30                # drop older postings and prune them from the database
   keep_languages: [en]            # ISO 639-1 codes; [] keeps every language
 
 sources:
