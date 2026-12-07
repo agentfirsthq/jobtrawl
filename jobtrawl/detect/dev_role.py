@@ -2,9 +2,11 @@
 
 import re
 
+# Bounded by "not a letter" instead of \b so "Developer_DAP" and "Engineers" still match.
 _DEV_INCLUDE = re.compile(
-    r"\b("
-    r"engineer|developer|programmer|coder|"
+    r"(?<![^\W\d_])("
+    r"engineers?|developers?|programmers?|coder|"
+    r"programist(?:a|ka|ki)|in[zż]ynier(?:ka)?\s+oprogramowania|tech\s+lead|"
     r"swe|sre|sde|devops|"
     r"backend|back[- ]?end|frontend|front[- ]?end|full[- ]?stack|"
     r"architect|architecture|"
@@ -21,7 +23,7 @@ _DEV_INCLUDE = re.compile(
     r"security\s+engineer|cybersecurity\s+engineer|"
     r"site\s+reliability|"
     r"qa\s+automation\s+engineer"
-    r")\b",
+    r")(?![^\W\d_])",
     re.IGNORECASE,
 )
 
@@ -64,10 +66,12 @@ _DEV_EXCLUDE = re.compile(
 
 def is_dev_role(title: str, tags: list[str] | None = None) -> bool:
     """True if the job title looks like a software-development / AI-engineering
-    role. Exclude wins over include (e.g., 'QA Engineer' → drop)."""
-    text = (title or "") + " " + " ".join(tags or [])
-    if not text.strip():
+    role. Exclude wins over include (e.g., 'QA Engineer' → drop).
+
+    Tags only help a vague title in: boards tag dev jobs with "ui/ux", "sales" or
+    "qa" for the product area, so excluding on tags dropped real developer roles.
+    """
+    title = title or ""
+    if _DEV_EXCLUDE.search(title):
         return False
-    if _DEV_EXCLUDE.search(text):
-        return False
-    return bool(_DEV_INCLUDE.search(text))
+    return bool(_DEV_INCLUDE.search(title + " " + " ".join(tags or [])))

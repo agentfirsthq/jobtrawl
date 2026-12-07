@@ -27,10 +27,11 @@ def detect_language(title: str, description: str, min_confidence: float = 0.5) -
 
     Layers (first match wins):
     1. Explicit gender-notation markers in title (F/H = fr, m/w/d = de, k/m = pl, h/m = es).
-    2. langdetect over combined title + description, confidence ≥ min_confidence.
-    3. Diacritics break ties — if top guess is non-en with prob ≥ 0.35 AND any
+    2. A title with no description and no non-English diacritics is 'en'.
+    3. langdetect over combined title + description, confidence ≥ min_confidence.
+    4. Diacritics break ties — if top guess is non-en with prob ≥ 0.35 AND any
        non-English diacritic is in the text, accept that language.
-    4. Default: 'en'.
+    5. Default: 'en'.
     """
     title = (title or "").strip()
     desc = (description or "").strip()
@@ -38,6 +39,11 @@ def detect_language(title: str, description: str, min_confidence: float = 0.5) -
     for pat, lang in _NON_EN_MARKERS:
         if pat.search(title):
             return lang
+
+    # langdetect guesses wildly on a few title words ("DevOps Engineer" -> nl), so
+    # a bare title counts as non-English only with diacritics to back it up.
+    if not desc and not _NON_EN_DIACRITICS.search(title):
+        return "en"
 
     combined = re.sub(r"<[^>]+>", " ", f"{title}. {desc}")
     combined = re.sub(r"\s+", " ", combined).strip()[:1500]
