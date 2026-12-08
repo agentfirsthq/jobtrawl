@@ -225,6 +225,10 @@ def run(config: dict, store: Store) -> RunResult:
     missing = store.without_description(j.dedup_hash for j in unique if j.dedup_hash in known)
     backfill = [j for j in unique if j.dedup_hash in missing]
     fetch_details(collectors, fresh + backfill, config)
+    if max_age := filter_cfg.get("max_age_days", 30):
+        # Some boards give the posted date only on the detail page.
+        cutoff = datetime.now(UTC) - timedelta(days=int(max_age))
+        fresh = _drop(fresh, lambda j: _fresh(j.posted_at, cutoff), f"Age filter on details (>{max_age}d)")
     if backfill and (filled := store.fill_details(backfill)):
         log.info("Filled descriptions on %d stored rows", filled)
     for j in fresh:

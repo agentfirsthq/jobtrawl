@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from helpers import make_job
 
 from jobtrawl import pipeline
@@ -37,3 +39,25 @@ def test_run_filters_records_failures_and_stores_only_new(store, monkeypatch):
     assert by_source["broken"].error == "RuntimeError: HTTP 500"
 
     assert pipeline.run(config, store).new == 0
+
+
+class _DatedOnDetail(BaseCollector):
+    name = "dated"
+    rate_limit_seconds = 0
+    supports_details = True
+
+    def collect(self, config):
+        return [make_job("Senior Python Engineer", source="dated"), make_job("Go Developer", source="dated")]
+
+    def fetch_detail(self, job):
+        days = 200 if job.title == "Go Developer" else 1
+        job.posted_at = datetime.now(UTC) - timedelta(days=days)
+        job.description = "Python services"
+        return True
+
+
+def test_age_filter_covers_dates_found_on_detail_pages(store, monkeypatch):
+    monkeypatch.setattr(pipeline, "COLLECTORS", {"dated": _DatedOnDetail})
+    config = {"sources": {"dated": True}, "filter": {"max_age_days": 90, "keep_languages": []}}
+
+    assert [j.title for j in pipeline.run(config, store).new_jobs] == ["Senior Python Engineer"]

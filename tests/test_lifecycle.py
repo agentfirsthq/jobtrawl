@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from helpers import do_run, make_job
 
 from jobtrawl import query
@@ -105,3 +107,11 @@ def test_stored_row_without_description_is_filled_once(store):
 
     a.description = "Other text"
     assert store.fill_details([a]) == 0
+
+
+def test_pruning_drops_a_row_hours_past_the_cutoff(store):
+    job = make_job("Python Engineer")
+    job.posted_at = datetime.now(UTC) - timedelta(days=90, hours=1)
+    do_run(store, [job])
+
+    assert store.delete_stale(90) == 1

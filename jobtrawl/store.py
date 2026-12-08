@@ -48,10 +48,14 @@ class Store:
 
     def delete_stale(self, max_age_days: int) -> int:
         cur = self.conn.execute(
-            "DELETE FROM jobs WHERE COALESCE(posted_at, scraped_at) < datetime('now', ?)",
+            # datetime() normalises ISO 'T' and offsets; a raw string compare keeps
+            # rows posted on the cutoff day and misreads non-UTC offsets.
+            "DELETE FROM jobs WHERE datetime(COALESCE(posted_at, scraped_at)) < datetime('now', ?)",
             (f"-{int(max_age_days)} days",),
         )
-        self.conn.execute("DELETE FROM rejected WHERE seen_at < datetime('now', ?)", (f"-{int(max_age_days)} days",))
+        self.conn.execute(
+            "DELETE FROM rejected WHERE datetime(seen_at) < datetime('now', ?)", (f"-{int(max_age_days)} days",)
+        )
         self.conn.commit()
         return cur.rowcount
 
